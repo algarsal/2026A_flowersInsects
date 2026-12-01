@@ -1,6 +1,5 @@
 #2026A_flowersInsects: Ana Vilaplana (vilapl-ana), Shabrin Jahan Shaili (Shabrin-Jahan) and Md.Asif Ibne Habib (asifih79-hue)
-#Trying to make the first graph Flower density per plot vs. Origin of plants (native, origin)
-
+#6th graph Pollen Protein Amount vs. irrigation
 library(ggplot2)
 library(dplyr)
 library(tidyr)
