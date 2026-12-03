@@ -6,7 +6,11 @@ library(dplyr)
 library(tidyr)
 library(multcompView)
 library(broom)
-library(emmeans)
+library(ggsignif)
+library(ggpubr)
+install.packages("glmmTMB")
+library (glmmTMB)
+install.packages("viridis")
 
 load("Data/Flowers.Rdata")
 
@@ -55,6 +59,14 @@ d5
 # (If you have only 2 groups, this is the same idea as a t-test)
 m1 <- lm(nectar_per_plot ~ Irrigation, data = d4)
 anova(m1)
+
+(m2 <- glmmTMB(nectar_per_plot ~ Origin + Origin * Irrigation + (1 | Plot) + (1 | sampler),
+               family=gamma(link="log"), data=Plot_Nectar))
+summary(m2) #This one is the important and from where we will get the p-values
+predict(m2)
+
+
+
 # Look at the p-value (Pr(>F)):
 #   p < 0.05  -> "*"
 #   p < 0.01  -> "**"
