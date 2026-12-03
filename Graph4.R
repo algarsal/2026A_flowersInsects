@@ -8,9 +8,9 @@ library(multcompView)
 library(broom)
 library(ggsignif)
 library(ggpubr)
-install.packages("glmmTMB")
+#install.packages("glmmTMB")
 library (glmmTMB)
-install.packages("viridis")
+#install.packages("viridis")
 
 load("Data/Flowers.Rdata")
 
@@ -81,13 +81,12 @@ predict(m2)
 
 # Step 9: Make the bar plot with SE error bars
 ad5 <- ggplot(d5, aes(x = Irrigation, y = nectar_per_plot, fill = Irrigation)) +
-  geom_col(width = 0.6) +
+  geom_col(width = 0.5) +
   geom_errorbar(aes(ymin = nectar_per_plot - SE,
-                    ymax = nectar_per_plot + SE), width = 0.2) +
+                    ymax = nectar_per_plot + SE), width = 0.1) +
   # Write the star by hand after you look at the p-value in Step 8.
   # Change y = ... so the star sits just above the tallest bar.
-  annotate("text", x = 1.5, y = max(d5$nectar_per_plot + d5$SE) * 1.1,
-           label = "*", size = 5) +
+  
   ylab("Nectar per plot") +
   xlab("Irrigation") +
   scale_fill_viridis_d(option = "E") +
@@ -100,8 +99,8 @@ print(ad5)
 ggsave(
   "Figures/Nectar_per_plot_Irrigation.tiff",
   plot = ad5,
-  width = 15,
-  height = 12,
+  width = 10,
+  height = 10,
   units = "cm",
   dpi = 600
 )
