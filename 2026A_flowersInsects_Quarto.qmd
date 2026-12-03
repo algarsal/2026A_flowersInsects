@@ -126,13 +126,19 @@ ad03 <- ggplot(d03, aes(x = Origin, y = Flower.density, fill = Origin)) +
 
 print(ad03)
 ```
-This is the graph from the data set of Pollen_Flower. It showcases the effect of plant origin on (A) floral density per plot (number of individual floral units per plot). 
+This is the graph from the data set of Pollen_Flower. It showcases the effect of plant origin on (A) floral density per plot (number of individual floral units per plot). The p-value was seen as *** indicating strong evidence of an effect (p=1.31e-06). 
 
-A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, Origin × Irrigation and random effects (1 | Site/Plot) + (1 | Year). The p-value was seen as *** indicating strong evidence of an effect (p=1.31e-06). 
+
+| **Distribution / model type** | **Fixed effects**                     | **Random effects**          |
+|-------------------------------|---------------------------------------|------------------------------|
+| Negative binomial GLMM        | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+
+A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, Origin × Irrigation and random effects (1 | Site/Plot) + (1 | Year). 
+
 
 Once it is compared with the graph from the original article, it is possible to notice several differences: 
 
-![Caption](Original_Figures\Fig2.A.png){#fig: width="30%"}
+![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ±  SE are shown for each variable, with **** indicating very strong evidence of an effect ( p<0.001).](Original_Figures\Fig2.A.png){#fig: width="30%"}
 
 
 
