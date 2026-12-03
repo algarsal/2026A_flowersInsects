@@ -60,12 +60,18 @@ d5
 m1 <- lm(nectar_per_plot ~ Irrigation, data = d4)
 anova(m1)
 
-(m2 <- glmmTMB(nectar_per_plot ~ Origin + Origin * Irrigation + (1 | Plot) + (1 | sampler),
-               family=gamma(link="log"), data=Plot_Nectar))
+Plot_Nectar$nectar_per_plot <- Plot_Nectar$nectar_per_plot + 0.001
+
+(m2 <- glmmTMB(nectar_per_plot ~ Origin + Origin * Irrigation + (1 | Plot),
+               family = Gamma (link = "log"), data = Plot_Nectar))
+
+(m2 <- glmmTMB(nectar_per_plot ~ Origin * Irrigation + (1 | Plot),
+               family = Gamma (link = "log"), data = Plot_Nectar))
+
 summary(m2) #This one is the important and from where we will get the p-values
 predict(m2)
 
-
+#No significant, no real differences in any of them
 
 # Look at the p-value (Pr(>F)):
 #   p < 0.05  -> "*"
