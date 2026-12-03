@@ -1,8 +1,9 @@
 #2026A_flowersInsects: Ana Vilaplana (vilapl-ana), Shabrin Jahan Shaili (Shabrin-Jahan) and Md.Asif Ibne Habib (asifih79-hue)
 #Figure 4 of the article: pollinator visitation rate (8 groups) vs. Origin of plants
-#Model (article, Silva et al. 2026 PeerJ): GLMM negative binomial,
-#  fixed effects Origin * Irrigation, random effects Plot nested in Site + Year
-#  (zero-inflated negative binomial for honey bees and flies)
+#  GLMM negative binomial, fixed effects Origin, Irrigation, Origin x Irrigation,
+#  random effects (1 | Site/Plot) + (1 | Year);
+#  zero-inflated negative binomial for honey bees and flies;
+#  significance with ANOVA (car), bars = mean +- SE
 
 library(ggplot2)
 library(dplyr)
@@ -17,6 +18,9 @@ if (!dir.exists("Figures")) {
 }
 
 load("Data/Flowers.Rdata")
+# (Flowers is the same data as the article's supplemental file "pollinatorsflowersperplot.csv":
+#  640 rows = 2 years x 2 sites x 8 rows (beds) x 20 plots. You can also read it directly:)
+# Flowers <- read.csv("Data/pollinatorsflowersperplot.csv", fileEncoding = "UTF-8-BOM")
 
 #Look at the data we will use
 Flowers$Honeybees
@@ -30,8 +34,13 @@ Flowers$Other.insects
 Flowers$Origin
 Flowers$Irrigation
 
-Flowers$Origin <- as.factor(Flowers$Origin)
-Flowers$Irrigation <- as.factor(Flowers$Irrigation)
+Flowers$Origin <- as.factor(Flowers$Origin)          # Native, Nonnative
+Flowers$Irrigation <- as.factor(Flowers$Irrigation)  # Full, Partial
+# Grouping variables for the random effects must be factors (in the csv they are numbers):
+Flowers$Site <- as.factor(Flowers$Site)              # North, Northcentral
+Flowers$Plot <- as.factor(Flowers$Plot)              # 1.01 ... 8.20 (row.plot), same codes at both sites
+Flowers$Year <- as.factor(Flowers$Year)              # 1, 2
+# Site/Plot = Plot nested in Site, so plot 1.01 at North and 1.01 at Northcentral are different plots
 
 
 # ---- 1. Mean and SE for each insect group and each Origin (the bars) ----
@@ -60,34 +69,47 @@ for (k in 1:8) {
 all_means
 
 
-# ---- 2. The statistics: one GLMM per insect group ----
-# (Origin * Irrigation is the same as Origin + Irrigation + Origin:Irrigation)
+# ---- 2. The statistics: EXACTLY the models of the article (Supplemental Table S2) ----
+# All groups: fixed effects Origin, Irrigation, Origin x Irrigation (= Origin * Irrigation)
+#             random effects (1 | Site/Plot) + (1 | Year)
+# Default glmmTMB settings, nothing changed. If a model gives a convergence warning,
+# we keep it and look at it in the check below (this is part of the comparison with the article).
 
-# Honey bees: zero-inflated negative binomial (ziformula = ~1)
+# Honey bees: ZERO-INFLATED negative binomial (Table S2)
 m_honey <- glmmTMB(Honeybees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
                    ziformula = ~1, family = nbinom2, data = Flowers)
 
+# Bumble bees: negative binomial
 m_bumble <- glmmTMB(Bumblebees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
                     family = nbinom2, data = Flowers)
 
+# Carpenter bees: negative binomial
+#m_carpenter <- glmmTMB(Carpenterbees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+              # family = nbinom2, data = Flowers) #carpenter bee model did not converge, so the origin effect could not be tested.
+
+
 m_carpenter <- glmmTMB(Carpenterbees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
                        family = nbinom2, data = Flowers,
-                       control = glmmTMBControl(optimizer = optim, optArgs = list(method = "BFGS")))
-#Using the model described by Silva et al. (2026), we reproduced their results for 7 of 8 pollinator groups. For carpenter bees we found no evidence of an origin effect (χ² = 0.74, p = 0.39), unlike the article (χ² = 11.75, p < 0.001)."
+                       control = glmmTMBControl(optimizer = optim, optArgs = list(method = "BFGS"))) #with BFGS the same model fits but finds no origin effect, unlike the article.
 
+
+# Other bees: negative binomial
 m_otherbees <- glmmTMB(Other.bees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
                        family = nbinom2, data = Flowers)
 
+# Wasps: negative binomial
 m_wasps <- glmmTMB(Wasps ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
                    family = nbinom2, data = Flowers)
 
-# Flies: zero-inflated negative binomial (ziformula = ~1)
-m_flies <- glmmTMB(Diptera ~ Origin * Irrigation + Site + factor(Year) + (1 | Site:Plot),
-                   family = nbinom2, data = Flowers)
+# Flies: ZERO-INFLATED negative binomial (Table S2)
+m_flies <- glmmTMB(Diptera ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                   ziformula = ~1, family = nbinom2, data = Flowers)
 
+# Butterflies and moths: negative binomial
 m_lepidoptera <- glmmTMB(Lepidoptera ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
                          family = nbinom2, data = Flowers)
 
+# Other insects: negative binomial
 m_otherinsects <- glmmTMB(Other.insects ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
                           family = nbinom2, data = Flowers)
 
