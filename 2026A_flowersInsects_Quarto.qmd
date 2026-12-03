@@ -1,6 +1,6 @@
 ---
-title: "2026A_flowerInsects"
-subtitle: Anova, regression, principal components
+title: "Revision of the article: Plant origin and irrigation influence floral resource value and pollinator attraction to ornamental plants."
+subtitle: 2026A_flowerInsects
 autor: "Ana Vilaplana (vilapl-ana), Shabrin Jahan Shaili (Shabrin-Jahan) and Md.Asif Ibne Habib (asifih79-hue)"
 title-block-banner: true
 date: last-modified
@@ -48,25 +48,17 @@ library (glmmTMB)
 
 # Introduction
 
+blabla
+
 # Comparison of results
 
 ## Effects of origin and irrigation on floral density and display
 
-### floral density per plot (number of individual floral units per plot), 
+### Floral density per plot (number of individual floral units per plot)
 
-![Caption](Original_Figures\Fig2.png){#fig:example width="100%"}
-
-```{r}
-#knit_exit() #it runs until here
-```
-
+In the data set available on the article, we find at least three data sources that could correspond to what was used in the article. 
 
 ```{r , results='hide'}
-# Create a folder for all figures
-if (!dir.exists("Figures")) {
-  dir.create("Figures")
-}
-
 load("Data/Flowers.Rdata")
 
 #Flower density per plot vs. Origin of plants (native, origin)
@@ -81,8 +73,11 @@ Pollen_Protein$Flower_density
 Pollen_Protein$Origin
 ```
 
+Therefore, we decided to work with each data set and see what data matches best.
 
-```{r}
+First, we start with Pollen_Flower. 
+
+```{r , results='hide'}
 #For Pollen_Flower group of data:
 
 #First, we make the data base with what we want to work: 
@@ -109,8 +104,11 @@ for (i in 1:2) {
                family=nbinom2, data=Pollen_Flower))
 summary(m1) #This one is the important and from where we will get the p-values
 predict(m1)
+```
 
-#Let's make the graph:
+
+```{r}
+#Let's make the graph for Pollen_Flower:
 ad03 <- ggplot(d03, aes(x = Origin, y = Flower.density, fill = Origin)) +
   geom_col(width = 0.5) +
   geom_errorbar( aes(x=Origin, ymin=Flower.density-SE, 
@@ -127,17 +125,26 @@ ad03 <- ggplot(d03, aes(x = Origin, y = Flower.density, fill = Origin)) +
   theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
 
 print(ad03)
+```
+This is the graph from the data set of Pollen_Flower. It showcases the effect of plant origin on (A) floral density per plot (number of individual floral units per plot). The p-value was seen as *** indicating strong evidence of an effect (p=1.31e-06). 
 
-#Let's save the graph, change the name! 
-ggsave(
-  "Figures/Flower_density_Origin_d03.tiff",
-  plot = ad03,
-  width = 10,
-  height = 10,
-  units = "cm",
-  dpi = 600
-)
 
+| **Distribution / model type** | **Fixed effects**                     | **Random effects**          |
+|-------------------------------|---------------------------------------|------------------------------|
+| Negative binomial GLMM        | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+
+A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, Origin × Irrigation and random effects (1 | Site/Plot) + (1 | Year). 
+
+
+Once it is compared with the graph from the original article, it is possible to notice several differences: 
+
+![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ±  SE are shown for each variable, with **** indicating very strong evidence of an effect ( p<0.001).](Original_Figures\Fig2.A.png){#fig: width="30%"}
+
+
+
+We keep working with the next data set: Pollen_Plot. 
+
+```{r , results='hide'}
 #For Pollen_Plot group of data:
 
 #First, we make the data base with what we want to work: 
@@ -164,7 +171,10 @@ for (i in 1:2) {
                family=nbinom2, data=Pollen_Plot))
 summary(m2) #This one is the important and from where we will get the p-values
 predict(m2)
+```
 
+
+```{r}
 #Let's make the graph:
 ad13 <- ggplot(d13, aes(x = Origin, y = Flower.density, fill = Origin)) +
   geom_col(width = 0.5) +
@@ -182,19 +192,18 @@ ad13 <- ggplot(d13, aes(x = Origin, y = Flower.density, fill = Origin)) +
   theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
 
 print(ad13)
+```
 
-#Let's save the graph, change the name! 
-ggsave(
-  "Figures/Flower_density_Origin_d13.tiff",
-  plot = ad13,
-  width = 10,
-  height = 10,
-  units = "cm",
-  dpi = 600
-)
+This is the graph from the data set of Pollen_Plot. It showcases the same commented effect on  floral density per plot. 
 
+A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, Origin × Irrigation and random effects (1 | Site/Plot) + (1 | Year). The p-value was seen as *** indicating strong evidence of an effect (p= 3.3e-05).
+
+There are still differences from the original graph.
+
+We still have hope with the last data set Pollen_Protein: 
+
+```{r , results='hide'}
 #For Pollen_Protein group of data:
-#Note! The glmm gave errors, object Year and Site was not founded in Pollen_Protein, so I assume this is not the data they used for the one in the article and i dont think we can use it to compare it
 
 #First, we make the data base with what we want to work: 
 x <- Pollen_Protein$Flower_density 
@@ -215,12 +224,15 @@ for (i in 1:2) {
   d23$Flower.density[i] <- mean(ss)
   d23$SE[i] <- sd(ss)/sqrt(length(ss))
 }
+
 #We need to do the stadistics and check th p-value, we will need that information for the graph!
 (m3 <- glmmTMB(Flower_density ~ Origin + Origin * Irrigation, #here object Year and Site was not founded
                family=nbinom2, data=Pollen_Protein))
 summary(m3) #This one is the important and from where we will get the p-values
 predict(m3)
+```
 
+```{r}
 #Let's make the graph:
 ad23 <- ggplot(d23, aes(x = Origin, y = Flower.density, fill = Origin)) +
   geom_col(width = 0.5) +
@@ -238,6 +250,21 @@ ad23 <- ggplot(d23, aes(x = Origin, y = Flower.density, fill = Origin)) +
   theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
 
 print(ad23)
+```
+
+This is the graph from the data set of Pollen_Protein. It showcases the previously commented effect on  floral density per plot. 
+
+A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, Origin × Irrigation. What was used previously as random effects, were not found in this data source. The p-value was seen as * indicating weak evidence of an effect (p= 0.0262).
+
+The key difference on the statistical analysis led to assume that this data group was not the once used in the article for the graph and therefore we don't believe it would be wise to use it for comparison. 
+ 
+
+Now, if we are able to compare them with the graph from the article: 
+
+![Caption](Original_Figures\Fig2.A.png){#fig: width="30%"}
+
+```{r}
+knit_exit() #it renders until here
 ```
 
 ### floral display per plot (average size of floral unit * number of individual floral units per plot, mm2)
