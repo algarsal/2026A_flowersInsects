@@ -278,7 +278,7 @@ layout_final
 
 
 ```
- 
+ we can export this graphs as an image together and then add them all at the same time with: 
 
 ![Caption](Original_Figures\Fig2.A.png){#fig: width="30%"}
 
