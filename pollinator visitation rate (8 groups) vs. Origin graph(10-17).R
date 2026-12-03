@@ -18,9 +18,6 @@ if (!dir.exists("Figures")) {
 }
 
 load("Data/Flowers.Rdata")
-# (Flowers is the same data as the article's supplemental file "pollinatorsflowersperplot.csv":
-#  640 rows = 2 years x 2 sites x 8 rows (beds) x 20 plots. You can also read it directly:)
-# Flowers <- read.csv("Data/pollinatorsflowersperplot.csv", fileEncoding = "UTF-8-BOM")
 
 #Look at the data we will use
 Flowers$Honeybees
@@ -43,7 +40,7 @@ Flowers$Year <- as.factor(Flowers$Year)              # 1, 2
 # Site/Plot = Plot nested in Site, so plot 1.01 at North and 1.01 at Northcentral are different plots
 
 
-# ---- 1. Mean and SE for each insect group and each Origin (the bars) ----
+# 1. Mean and SE for each insect group and each Origin (the bars) ----
 
 # column names in Flowers, and the panel titles (same order)
 insects <- c("Honeybees", "Bumblebees", "Carpenterbees", "Other.bees",
@@ -69,7 +66,7 @@ for (k in 1:8) {
 all_means
 
 
-# ---- 2. The statistics: EXACTLY the models of the article (Supplemental Table S2) ----
+#  2. The statistics: EXACTLY the models of the article (Supplemental Table S2) ----
 # All groups: fixed effects Origin, Irrigation, Origin x Irrigation (= Origin * Irrigation)
 #             random effects (1 | Site/Plot) + (1 | Year)
 # Default glmmTMB settings, nothing changed. If a model gives a convergence warning,
@@ -122,7 +119,7 @@ summary(m_bumble)
 Anova(m_bumble)
 
 
-# ---- 3. p-value for Origin (ANOVA, chi-square) and the star, for each group ----
+# 3. p-value for Origin (ANOVA, chi-square) and the star, for each group ----
 # Stars with the ARTICLE's scale:
 #   **** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1, nothing if p >= 0.1
 
@@ -164,7 +161,7 @@ star_table$Article_star  <- c("", "***", "****", "****", "****", "****", "", "**
 star_table
 
 
-# ---- 4. The figure: 8 panels, like Figure 4 of the article ----
+# 4. The figure: 8 panels, like Figure 4 of the article ----
 
 # panels in the same order as the article (A to H)
 all_means$Group  <- factor(all_means$Group,  levels = pollinators8)
