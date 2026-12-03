@@ -1,6 +1,6 @@
 ---
-title: "2026A_flowerInsects"
-subtitle: Anova, regression, principal components
+title: "Revision of the article: Plant origin and irrigation influence floral resource value and pollinator attraction to ornamental plants."
+subtitle: 2026A_flowerInsects
 autor: "Ana Vilaplana (vilapl-ana), Shabrin Jahan Shaili (Shabrin-Jahan) and Md.Asif Ibne Habib (asifih79-hue)"
 title-block-banner: true
 date: last-modified
