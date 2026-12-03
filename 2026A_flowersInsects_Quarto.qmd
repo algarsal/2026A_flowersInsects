@@ -240,18 +240,21 @@ ad23 <- ggplot(d23, aes(x = Origin, y = Flower.density, fill = Origin)) +
 print(ad23)
 ```
 
-    (B) floral display per plot (average size of floral unit * number of individual floral units per plot, mm2)
-    (C) pollen quantity per plot (average number of pollen grains per flower * flower density per plot)
-    (D) effect of irrigation treatment on nectar volume per plot (average nectar volume per flower * flower density per plot),
-    (E) pollen quantity per plot
-    (F) standardized protein amount in pollen.
-  2.2 Effects of origin and irrigation on floral resources
-  2.3 Influence of plant origin and irrigation on pollinator visitation rates
+### floral display per plot (average size of floral unit * number of individual floral units per plot, mm2)
+
+### pollen quantity per plot (average number of pollen grains per flower * flower density per plot)
+
+### effect of irrigation treatment on nectar volume per plot (average nectar volume per flower * flower density per plot)
+
+### pollen quantity per plot
+
+### standardized protein amount in pollen
+
+## Effects of origin and irrigation on floral resources
+
+## Influence of plant origin and irrigation on pollinator visitation rates
 
 
 
-```{r}
-1 + 1
-```
 
 
