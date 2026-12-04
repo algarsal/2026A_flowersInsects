@@ -6,7 +6,7 @@ library(tidyr)
 library(multcompView)
 library(broom)
 library(emmeans)
-l
+
 load("Data/Flowers.Rdata")
 
 # Pollen Protein Amount vs. irrigation
