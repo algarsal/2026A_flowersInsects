@@ -1,43 +1,48 @@
 #2026A_flowersInsects: Ana Vilaplana (vilapl-ana), Shabrin Jahan Shaili (Shabrin-Jahan) and Md.Asif Ibne Habib (asifih79-hue)
-#Trying to make the pollen quantity per plot vs. irrigation treatment (full, partial)
+#Trying to make the first graph Flower density per plot vs. Origin of plants (native, origin)
+
+#---- 1. Load packages ----
 
 library(ggplot2)
 library(dplyr)
 library(glmmTMB)
 library(car)
 
-# Creating a folder named "Figures"
-if (!dir.exists("Figures")) dir.create("Figures")
+#---- 2. Create Figures folder ----
 
-# Load the data file
+if (!dir.exists("Figures")) {
+  dir.create("Figures")
+}
+
+#---- 3. Load data ----
+
 load("Data/Flowers.Rdata")
 
+#---- 4. Identify pollen quantity variable ----
 
-# Identify pollen quantity variable
 pollen_cols <- names(Pollen_Plot)[
   grepl("pollen", names(Pollen_Plot), ignore.case = TRUE) &
     sapply(Pollen_Plot, is.numeric) &
     !grepl("protein", names(Pollen_Plot), ignore.case = TRUE)
 ]
 
-# Give priority to variables whose names suggest quantity, number, grain, or plot
 preferred <- pollen_cols[
-  grepl("quantity|number|grain|plot", pollen_cols, ignore.case = TRUE)
+  grepl("quantity|number|grain|plot",
+        pollen_cols, ignore.case = TRUE)
 ]
 
-# Select the best pollen variable automatically
 if (length(preferred) >= 1) {
   pollen_variable <- preferred[1]
-} else if (length(pollen_cols) >= 1) {
+} else if (length(pollen_cols) == 1) {
   pollen_variable <- pollen_cols[1]
 } else {
-  stop("No numeric pollen quantity variable found in Pollen_Plot.")
+  stop("Please check the pollen quantity column in Pollen_Plot.")
 }
 
-# Print the selected variable name
-cat("Using variable:", pollen_variable, "\n")
+cat("Selected variable:", pollen_variable, "\n")
 
-# Prepare data
+#---- 5. Prepare the data ----
+
 d4 <- data.frame(
   Pollen_quantity = Pollen_Plot[[pollen_variable]],
   Irrigation = factor(Pollen_Plot$Irrigation),
@@ -46,7 +51,6 @@ d4 <- data.frame(
   Plot = factor(Pollen_Plot$Plot)
 )
 
-# Remove missing values and keep only Full and Partial irrigation treatments
 d4 <- d4 %>%
   filter(
     complete.cases(.),
@@ -54,25 +58,37 @@ d4 <- d4 %>%
     Pollen_quantity >= 0
   )
 
-# Set the irrigation order for plotting
 d4$Irrigation <- factor(
   d4$Irrigation,
   levels = c("Full", "Partial")
 )
 
-# Calculate mean and SE
+#---- 6. Calculate mean, SD and SE ----
+
 d5 <- d4 %>%
   group_by(Irrigation) %>%
   summarise(
-    Pollen_quantity = mean(Pollen_quantity),
-    SE = sd(Pollen_quantity) / sqrt(n()),
+    Mean = mean(Pollen_quantity),
+    SD = sd(Pollen_quantity),
+    n = n(),
+    SE = SD / sqrt(n),
     .groups = "drop"
   )
 
-# Print summary table
 print(d5)
 
-# GLMM analysis
+if (nrow(d5) != 2 || any(d5$n < 2)) {
+  stop("Each irrigation treatment needs at least two observations to calculate SE.")
+}
+
+if (any(!is.finite(d5$SE))) {
+  stop("SE could not be calculated. Check the pollen observations.")
+}
+
+#---- 7. Statistical analysis: GLMM ----
+
+options(contrasts = c("contr.sum", "contr.poly"))
+
 m1 <- glmmTMB(
   Pollen_quantity ~ Origin * Irrigation +
     (1 | Site/Plot),
@@ -80,66 +96,164 @@ m1 <- glmmTMB(
   data = d4
 )
 
-# Print model summar
 print(summary(m1))
 
-# Run Type III analysis of variance
+# Type III analysis of variance
+
 anova_result <- car::Anova(m1, type = 3)
+
 print(anova_result)
 
-# Extract p-value for irrigation effect
-p_value <- anova_result["Irrigation", "Pr(>Chisq)"]
+# Extract irrigation p-value
 
-# Assign significance label based on p-value
-sig_label <- if (p_value < 0.001) {
-  "***"
+p_value <- anova_result[
+  "Irrigation",
+  "Pr(>Chisq)"
+]
+
+print(paste("Irrigation p-value:", p_value))
+
+#---- 8. Determine significance ----
+
+if (is.na(p_value)) {
+  sig_label <- "NA"
+} else if (p_value < 0.001) {
+  sig_label <- "***"
 } else if (p_value < 0.01) {
-  "**"
+  sig_label <- "**"
 } else if (p_value < 0.05) {
-  "*"
+  sig_label <- "*"
 } else if (p_value < 0.1) {
-  "."
+  sig_label <- "."
 } else {
-  "ns"
+  sig_label <- "ns"
 }
 
-# Create graph with SE error bars
+print(sig_label)
+
+#---- 9. Calculate graph limits ----
+
+lower_limit <- min(d5$Mean - d5$SE, na.rm = TRUE)
+upper_limit <- max(d5$Mean + d5$SE, na.rm = TRUE)
+
+y_range <- upper_limit - lower_limit
+
+if (y_range <= 0) {
+  y_range <- max(upper_limit, 1)
+}
+
+bracket_y <- upper_limit + y_range * 0.15
+star_y <- upper_limit + y_range * 0.25
+top_y <- upper_limit + y_range * 0.40
+
+#---- 10. Create graph ----
+
 ad5 <- ggplot(
   d5,
-  aes(x = Irrigation, y = Pollen_quantity, fill = Irrigation)
+  aes(
+    x = Irrigation,
+    y = Mean,
+    fill = Irrigation
+  )
 ) +
-  geom_col(width = 0.6) +
+  
+  # Mean pollen quantity
+  geom_col(
+    width = 0.6
+  ) +
+  
+  # Standard error bars
   geom_errorbar(
     aes(
-      ymin = pmax(0, Pollen_quantity - SE),
-      ymax = Pollen_quantity + SE
+      ymin = Mean - SE,
+      ymax = Mean + SE
     ),
-    width = 0.2
+    width = 0.20,
+    linewidth = 1.2,
+    colour = "black"
   ) +
+  
+  # Significance bracket
+  annotate(
+    "segment",
+    x = 1,
+    xend = 2,
+    y = bracket_y,
+    yend = bracket_y,
+    linewidth = 0.8
+  ) +
+  
+  annotate(
+    "segment",
+    x = 1,
+    xend = 1,
+    y = bracket_y - y_range * 0.04,
+    yend = bracket_y,
+    linewidth = 0.8
+  ) +
+  
+  annotate(
+    "segment",
+    x = 2,
+    xend = 2,
+    y = bracket_y - y_range * 0.04,
+    yend = bracket_y,
+    linewidth = 0.8
+  ) +
+  
+  # Significance label
   annotate(
     "text",
     x = 1.5,
-    y = max(d5$Pollen_quantity + d5$SE) * 1.12,
+    y = star_y,
     label = sig_label,
     size = 5
   ) +
+  
+  # Axis labels
   ylab("Pollen quantity per plot") +
   xlab("Irrigation treatment") +
+  
+  # Colour palette
   scale_fill_viridis_d(option = "E") +
+  
+  # Keep all error bars and annotations visible
+  coord_cartesian(
+    ylim = c(min(0, lower_limit), top_y),
+    clip = "off"
+  ) +
+  
   theme_bw() +
+  
   theme(
     legend.position = "none",
-    plot.margin = margin(5, 5, 5, 5)
+    axis.title = element_text(size = 12),
+    axis.text = element_text(size = 11),
+    panel.grid.minor = element_blank(),
+    plot.margin = margin(10, 10, 10, 10)
   )
+
+#---- 11. Display graph ----
 
 print(ad5)
 
-# Save the graph as a high-resolution TIFF file
+#---- 12. Save graph ----
+
 ggsave(
   "Figures/Pollen_quantity_per_plot_Irrigation.tiff",
   plot = ad5,
-  width = 10,
-  height = 10,
+  width = 15,
+  height = 12,
   units = "cm",
   dpi = 600
 )
+
+#---- 13. Display final results ----
+
+cat("\nMean and SE:\n")
+print(d5)
+
+cat("\nIrrigation p-value:", p_value, "\n")
+cat("Significance:", sig_label, "\n")
+cat("Graph saved successfully in Figures folder.\n")
+
