@@ -287,19 +287,277 @@ knit_exit() #it renders until here
 ```
 
 ### floral display per plot (average size of floral unit * number of individual floral units per plot, mm2)
+In the article, the floral display of each plot was measured on 10 randomly chosen floral units. For flower heads (Asteraceae) and radiate flowers, the area of a floral unit was calculated as a circle (A = πr²). For the two-lipped flowers of the Lamiaceae, the length of the lower lip was multiplied by the length of the upper tube of the corolla. Flower size was measured 2–4 times per year during the bloom period of each species. The floral display per plot was then calculated as the mean area of a floral unit per plot and year, multiplied by the number of flowers counted in the plot.
+
+In the data set, these values are in the object `Flowers`, column `Display` (mm²). This data set has 640 rows: 2 years × 2 sites × 8 rows (beds) × 20 plots.
+
+```{r , results='hide'}
+load("Data/Flowers.Rdata")
+
+#Flower density per plot vs. Origin of plants (native, origin)
+Flowers$Display
+Flowers$Origin
+
+# Factors for the model (grouping variables must be factors)
+Flowers$Origin     <- as.factor(Flowers$Origin)       # Native, Nonnative
+Flowers$Irrigation <- as.factor(Flowers$Irrigation)   # Full, Partial
+Flowers$Site       <- as.factor(Flowers$Site)
+Flowers$Plot       <- as.factor(Flowers$Plot)
+Flowers$Year       <- as.factor(Flowers$Year)
+```
+
+First, we made a data frame with floral display and origin, and calculated the mean and the standard error (SE) for native and non-native plants. These are the bars of the figure. We also checked how many plots had a floral display of 0 (no flowers), because this affects the choice of the model.
+
+```{r , results='hide'}
+# Make the data frame
+d6 <- data.frame(
+  Display = Flowers$Display,
+  Origin  = Flowers$Origin
+)
+
+# Remove missing values
+d6 <- d6[!is.na(d6$Display) & !is.na(d6$Origin), ]
+
+# Share of plots with display = 0 (no flowers)
+mean(d6$Display == 0)
+
+# See which origin groups we have
+levels(d6$Origin)
+
+# A quick boxplot to see the data
+plot(Display ~ Origin, data = d6)
+
+# Mean and SE for each origin
+d7 <- data.frame(Origin = levels(d6$Origin),
+                 Display = NA,
+                 SE = NA)
+
+for (i in 1:2) {
+  ss <- d6$Display[d6$Origin == d7$Origin[i]]   # values of this group
+  ss <- ss[!is.na(ss)]                          # remove missing values
+  d7$Display[i] <- mean(ss)                     # mean
+  d7$SE[i] <- sd(ss) / sqrt(length(ss))         # standard error
+}
+d7
+
+# How many times larger is the display of native plants?
+d7$Display[d7$Origin == "Native"] / d7$Display[d7$Origin == "Nonnative"]
+```
+About 22% of the plots had a floral display of 0. The values that are not 0 range from small to several hundred thousand mm², so the data are continuous, very skewed and have many zeros.
+
+To test the effects, we used the same model as the article (Supplemental Table S2):
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Floral display per plot per sampling day | GLMM: Tweedie | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+
+A Tweedie distribution fits this kind of data: it is made for positive, skewed values that can also be exactly 0. The random effects take into account that the same plots were sampled repeatedly (plot nested in site) and the variation between the two years. The significance of the fixed effects was tested with an ANOVA (Wald chi-square test, `car` package), as in the article. To show the results, we used the same star scale as the article: **** very strong evidence (p < 0.001), *** strong (0.001 ≤ p < 0.01), ** moderate (0.01 ≤ p < 0.05) and * weak evidence (0.05 ≤ p < 0.1)
+
+
+
+```{r , results='hide'}
+# The statistics: the model of the article
+m_display <- glmmTMB(Display ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                     family = tweedie(link = "log"), data = Flowers)
+summary(m_display)
+
+m_display$sdr$pdHess        # TRUE = model fitted well
+
+# ANOVA (chi-square), as in the article
+aov_display <- Anova(m_display)
+aov_display
+
+# Star with the ARTICLE's scale
+#   **** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1, nothing if p >= 0.1
+p_origin <- aov_display["Origin", "Pr(>Chisq)"]
+star_origin <- ""
+if (p_origin < 0.1)   star_origin <- "*"
+if (p_origin < 0.05)  star_origin <- "**"
+if (p_origin < 0.01)  star_origin <- "***"
+if (p_origin < 0.001) star_origin <- "****"
+star_origin
+
+comparison_display <- data.frame(
+  Effect        = c("Origin", "Irrigation", "Origin x Irrigation"),
+  Our_Chisq     = round(aov_display$Chisq, 2),
+  Our_p         = signif(aov_display$`Pr(>Chisq)`, 2),
+  Article_Chisq = c(35.36, 1.00, 0.00),
+  Article_p     = c("<0.001", "0.32", "0.97")
+)
+kable(comparison_display,
+      col.names = c("Effect", "Our χ²", "Our p-value", "Article χ²", "Article p-value"))
+
+```
+
+```{r , results='hide'}
+# Bar plot with SE error bars (like Fig. 2B)
+ad7 <- ggplot(d7, aes(x = Origin, y = Display, fill = Origin)) +
+  geom_col(width = 0.5) +
+  geom_errorbar(aes(ymin = Display - SE,
+                    ymax = Display + SE), width = 0.1) +
+  # star from the model, just above the highest error bar
+  annotate("text", x = 1.5, y = max(d7$Display + d7$SE) * 1.08,
+           label = star_origin, size = 6) +
+  ylab(expression("Floral display per plot (mm"^2*")")) +
+  xlab("Origin of plants") +
+  scale_y_continuous(labels = scales::comma) +
+  scale_fill_viridis_d(option = "E") +
+  theme_bw() +
+  theme(legend.position = "none")
+
+print(ad7)
+
+```
+This is our graph of the effect of plant origin on floral display per plot (average size of floral unit × number of individual floral units per plot, mm²). Means ± SE are shown, with the stars following the scale of the article.
+
+![Effect of plant origin on floral display per plot (Fig. 2B of the article). Means ± SE are shown, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.B.png){width="30%"}
+
+**Comparison with the article:**
+
+- **Origin:** the article found very strong evidence that plant origin affected floral display (χ² = 35.36, p < 0.001, ****). In our analysis, χ² = [35.37] and p = [<0.001], so we found the same result. In both analyses, native plants had a larger floral display than non-native plants.
+
+- **Why native plants have a larger display:** floral display is the size of one floral unit multiplied by the number of floral units. Native plants produced more flowers per plot (Fig. 2A), so their display is larger even if their flowers are not bigger.
 
 ### pollen quantity per plot (average number of pollen grains per flower * flower density per plot)
 
 ### effect of irrigation treatment on nectar volume per plot (average nectar volume per flower * flower density per plot)
+#Nectar volume per plot vs. irrigation 
+In the article, nectar was measured on 5–10 bagged flowers per plot at the Northcentral site, twice during the bloom period of each species in both years. The nectar volume per plot was then calculated by multiplying the average nectar volume per flower by the flower density per plot on each sampling day. For the North site, where nectar was not measured, the authors used the average nectar volume per flower of each species and irrigation treatment from Northcentral.
+
+```{r , results='hide'}
+load("Data/Flowers.Rdata")
+Plot_Nectar$nectar_per_plot
+Plot_Nectar$Irrigation
+
+# Make the data frame 
+  d4 <- data.frame(
+    nectar_per_plot = Plot_Nectar$nectar_per_plot,
+    Irrigation      = as.factor(Plot_Nectar$Irrigation)
+  )
+
+# Remove missing values (NA would make mean/sd return NA)
+d4 <- d4[!is.na(d4$nectar_per_plot) & !is.na(d4$Irrigation), ]
+```
+
+First, we calculated the mean and the standard error (SE) of nectar volume per plot for each irrigation treatment. These are the bars of the figure.
+
+```{r , results='hide'}
+d4
+# See which irrigation groups we have
+levels(d4$Irrigation)
+
+# A quick boxplot to see the data
+plot(nectar_per_plot ~ Irrigation, data = d4)
+
+#  Calculate the mean and the standard error (SE) for each group
+# We make an empty table first, with one row for each irrigation group
+d5 <- data.frame(Irrigation = levels(d4$Irrigation),
+                 nectar_per_plot = NA,
+                 SE = NA)
+
+# Then we fill it in, one group at a time
+# (1:2 because we have 2 irrigation groups - change it if levels(d4$Irrigation) shows more)
+for (i in 1:2) {
+  ss <- d4$nectar_per_plot[d4$Irrigation == d5$Irrigation[i]]  # values of this group
+  ss <- ss[!is.na(ss)]                                         # remove missing values
+  d5$nectar_per_plot[i] <- mean(ss)                            # mean
+  d5$SE[i] <- sd(ss) / sqrt(length(ss))                        # standard error
+}
+
+# Look at the result
+d5
+```
+
+To test the effects, we used the same model as the article (Supplemental Table S2):
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Total nectar volume per plot per sampling day | GLMM: Tweedie | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+
+A Tweedie distribution was used because nectar volume is a continuous and skewed variable with many zeros (plots without flowers on a sampling day have no nectar). The random effects take into account that the same plots were sampled repeatedly over time (plot nested in site) and the variation between the two years. The significance of the fixed effects was tested with an ANOVA (Wald chi-square test, `car` package), as in the article.
+
+In a first attempt, we used a Gamma GLMM with only plot as random effect, and we had to add 0.001 to all values because the Gamma distribution does not accept zeros. However, according to Table S2 this is the article's model for nectar volume **per flower**, not per plot. Adding a small value to the many zeros also creates extreme values on the log scale, which hides the irrigation effect. Therefore, we replaced it with the Tweedie model.
+```{r , results='hide'}
+
+# The statistics: the model of the article
+# Tweedie accepts zeros (plots without flowers have 0 nectar),
+# so we do NOT add 0.001 as we did for the Gamma model before.
+# (The Gamma model with (1 | Plot) is the article's model for nectar PER FLOWER, not per plot.)
+m_nectar <- glmmTMB(nectar_per_plot ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                    family = tweedie(link = "log"), data = Plot_Nectar)
+summary(m_nectar)
+
+m_nectar$sdr$pdHess        # TRUE = model fitted well
+
+# ANOVA (chi-square), as in the article
+aov_nectar <- Anova(m_nectar)
+aov_nectar
+# Article: Origin Chisq = 0.58 (p = 0.45), Irrigation Chisq = 3.64 (p = 0.05),
+#          Origin x Irrigation Chisq = 0.01 (p = 0.94)
+
+# Our results next to the article
+comparison_nectar <- data.frame(
+  Effect        = c("Origin", "Irrigation", "Origin x Irrigation"),
+  Our_Chisq     = round(aov_nectar$Chisq, 2),
+  Our_p         = signif(aov_nectar$`Pr(>Chisq)`, 2),
+  Article_Chisq = c(0.58, 3.64, 0.01),
+  Article_p     = c(0.45, 0.05, 0.94)
+)
+comparison_nectar
+
+
+# Star with the ARTICLE's scale 
+#   **** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1, nothing if p >= 0.1
+p_irri <- aov_nectar["Irrigation", "Pr(>Chisq)"]
+star_irri <- ""
+if (p_irri < 0.1)   star_irri <- "*"
+if (p_irri < 0.05)  star_irri <- "**"
+if (p_irri < 0.01)  star_irri <- "***"
+if (p_irri < 0.001) star_irri <- "****"
+star_irri
+```
+
+
+```{r , results='hide'}
+# Bar plot with SE error bars (like Fig. 2D) 
+ad5 <- ggplot(d5, aes(x = Irrigation, y = nectar_per_plot, fill = Irrigation)) +
+  geom_col(width = 0.5) +
+  geom_errorbar(aes(ymin = nectar_per_plot - SE,
+                    ymax = nectar_per_plot + SE), width = 0.1) +
+  # star from the model, just above the highest error bar
+  annotate("text", x = 1.5, y = max(d5$nectar_per_plot + d5$SE) * 1.08,
+           label = star_irri, size = 6) +
+  ylab("Nectar volume per plot (µL)") +
+  xlab("Irrigation treatment") +
+  scale_fill_viridis_d(option = "E") +
+  theme_bw() +
+  theme(legend.position = "none")
+
+print(ad5)
+
+```
+This is our graph of the effect of irrigation treatment on nectar volume per plot (average nectar volume per flower × flower density per plot). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).
+
+![Effect of irrigation treatment on nectar volume per plot (Fig. 2D of the article). Means ± SE are shown, with * indicating weak evidence of an effect (0.05 ≤ p < 0.1).](Original_Figures/Fig2.D.png){width="30%"}
+
+**Comparison with the article:**
+
+- **Same direction of the effect:** in both analyses, fully irrigated plots produced more nectar per plot than partially irrigated plots. In the article, full irrigation produced 1.6 times more nectar than partial irrigation.
+- **Strength of the evidence:** the article reported weak evidence for an irrigation effect (χ² = 3.64, p = 0.05, *), while we found moderate evidence (χ² = [4.56], p = [0.033], **). Both p-values are very close to 0.05. The article's p-value is rounded to 0.05, and it was probably slightly above 0.05 (weak evidence), while ours is slightly below 0.05 (moderate evidence). So the difference in stars comes from the p-values falling on either side of the 0.05 cut-off, not from a different conclusion.
+- **Origin and interaction:** like the article, we found [no evidence] that plant origin affected nectar volume per plot (our χ² = [0.92], p = [0.340]; article χ² = 0.58, p = 0.45), and [no evidence] of an interaction between origin and irrigation (our χ² = [0.07], p = [0.80]; article χ² = 0.01, p = 0.94). This is why the article only shows the irrigation effect in the figure.
+- **Limitation:** nectar was only measured at one site (Northcentral). The values for the North site are estimated from the Northcentral measurements, so part of the variation in nectar per plot comes from flower density and not from nectar production itself.
 
 ### pollen quantity per plot
 
 ### standardized protein amount in pollen
-
+```{r , results='hide'}
+```
 ## Effects of origin and irrigation on floral resources
-
+```{r , results='hide'}
+```
 ## Influence of plant origin and irrigation on pollinator visitation rates
-
+```{r , results='hide'}
+```
 
 
 
