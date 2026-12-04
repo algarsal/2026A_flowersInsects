@@ -420,6 +420,147 @@ This is our graph of the effect of plant origin on floral display per plot (aver
 
 ### pollen quantity per plot (average number of pollen grains per flower * flower density per plot)
 
+In the article, pollen was counted at the Northcentral site during peak bloom. Five pre-dehiscent flowers per plot were collected, and three of them were used to count pollen grains with a hemocytometer (four aliquots per flower). The number of pollen grains per plot per sampling date was then calculated by multiplying the average number of pollen grains per flower by the flower density per plot. For the North site, where pollen was not counted, the authors used the average number of pollen grains per flower of each species and irrigation treatment from Northcentral. The two *Ilex* species (*I. glabra* and *I. cornuta*) were excluded, because the cultivars planted had only female flowers and produce no pollen.
+
+In the data set, these values are in the object `Pollen_Plot` (supplemental file `pollenperplot.csv`, column `Pollen_per_plot`). This data set has 280 plots, from both sites but **only from the second year** (Year = 2). The *Ilex glabra* plots are still in the data, so we removed them as the article did.
+
+```{r , results='hide'}
+load("Data/Flowers.Rdata")
+library(car)   # Anova() = chi-square test, as in the article
+
+# Look at the data
+str(Pollen_Plot)
+table(Pollen_Plot$Year)          # only year 2 -> Year cannot be a random effect
+table(Pollen_Plot$Site)
+
+# Remove Ilex (no pollen, excluded in the article)
+Pollen_Plot <- Pollen_Plot[Pollen_Plot$Genera != "Ilex", ]
+
+Pollen_Plot$Pollen <- Pollen_Plot$Pollen_per_plot   # simple name
+summary(Pollen_Plot$Pollen)
+
+# Factors for the model (grouping variables must be factors)
+Pollen_Plot$Origin     <- as.factor(Pollen_Plot$Origin)       # Native, Nonnative
+Pollen_Plot$Irrigation <- as.factor(Pollen_Plot$Irrigation)   # Full, Partial
+Pollen_Plot$Site       <- as.factor(Pollen_Plot$Site)
+Pollen_Plot$Plot       <- as.factor(Pollen_Plot$Plot)
+Pollen_Plot$Year       <- as.factor(Pollen_Plot$Year)   # only one level (year 2)
+```
+
+We made a data frame with pollen quantity and origin, and calculated the mean and the standard error (SE) for native and non-native plants. These are the bars of the figure.
+
+```{r , results='hide'}
+# Make the data frame
+d8 <- data.frame(
+  Pollen = Pollen_Plot$Pollen,
+  Origin = Pollen_Plot$Origin
+)
+
+# Remove missing values
+d8 <- d8[!is.na(d8$Pollen) & !is.na(d8$Origin), ]
+
+# Share of plots with 0 pollen (no flowers)
+mean(d8$Pollen == 0)
+
+# See which origin groups we have
+levels(d8$Origin)
+
+# A quick boxplot to see the data
+plot(Pollen ~ Origin, data = d8)
+
+# Mean and SE for each origin
+d9 <- data.frame(Origin = levels(d8$Origin),
+                 Pollen = NA,
+                 SE = NA)
+
+for (i in 1:2) {
+  ss <- d8$Pollen[d8$Origin == d9$Origin[i]]   # values of this group
+  ss <- ss[!is.na(ss)]                         # remove missing values
+  d9$Pollen[i] <- mean(ss)                     # mean
+  d9$SE[i] <- sd(ss) / sqrt(length(ss))        # standard error
+}
+d9
+
+# How many times more pollen do native plants have?
+d9$Pollen[d9$Origin == "Native"] / d9$Pollen[d9$Origin == "Nonnative"]
+```
+
+To test the effects, we used the same model as the article (Supplemental Table S2):
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Total pollen quantity per plot per sampling day | GLMM: Negative binomial | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) in Table S2; (1 \| Site/Plot) in the text |
+
+A negative binomial distribution was used because pollen quantity is a count (number of pollen grains) with a much larger variance than the mean (overdispersion). Table S2 lists plot nested in site and year as random effects, but the text of the article mentions only plot nested in site. The data explain this: pollen was only counted in the second year, so `Year` has a single level and cannot be used as a random effect. We therefore used `(1 | Site/Plot)`, as in the text of the article.
+
+```{r , results='hide'}
+# The statistics: the model of the article
+# (only one year in the data -> (1 | Year) is left out, as in the text of the article)
+m_pollen <- glmmTMB(Pollen ~ Origin * Irrigation + (1 | Site/Plot),
+                    family = nbinom2, data = Pollen_Plot)
+summary(m_pollen)
+
+m_pollen$sdr$pdHess        # TRUE = model fitted well
+
+# ANOVA (chi-square), as in the article
+aov_pollen <- Anova(m_pollen)
+aov_pollen
+
+# Star with the ARTICLE's scale
+#   **** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1, nothing if p >= 0.1
+p_origin_pollen <- aov_pollen["Origin", "Pr(>Chisq)"]
+star_pollen <- ""
+if (p_origin_pollen < 0.1)   star_pollen <- "*"
+if (p_origin_pollen < 0.05)  star_pollen <- "**"
+if (p_origin_pollen < 0.01)  star_pollen <- "***"
+if (p_origin_pollen < 0.001) star_pollen <- "****"
+star_pollen
+```
+
+Our results compared with the results of the article (Table 1 of the article):
+
+```{r}
+comparison_pollen <- data.frame(
+  Effect        = c("Origin", "Irrigation", "Origin x Irrigation"),
+  Our_Chisq     = round(aov_pollen$Chisq, 2),
+  Our_p         = signif(aov_pollen$`Pr(>Chisq)`, 2),
+  Article_Chisq = c(23.84, 10.32, 0.47),
+  Article_p     = c("<0.001", "0.01", "0.49")
+)
+kable(comparison_pollen,
+      col.names = c("Effect", "Our χ²", "Our p-value", "Article χ²", "Article p-value"))
+```
+
+```{r}
+# Bar plot with SE error bars (like Fig. 2C)
+ad9 <- ggplot(d9, aes(x = Origin, y = Pollen, fill = Origin)) +
+  geom_col(width = 0.5) +
+  geom_errorbar(aes(ymin = Pollen - SE,
+                    ymax = Pollen + SE), width = 0.1) +
+  # star from the model, just above the highest error bar
+  annotate("text", x = 1.5, y = max(d9$Pollen + d9$SE) * 1.08,
+           label = star_pollen, size = 6) +
+  ylab("Pollen quantity per plot") +
+  xlab("Origin of plants") +
+  scale_y_continuous(labels = scales::comma) +
+  scale_fill_viridis_d(option = "E") +
+  theme_bw() +
+  theme(legend.position = "none")
+
+print(ad9)
+```
+
+This is our graph of the effect of plant origin on pollen quantity per plot (average number of pollen grains per flower × flower density per plot). Means ± SE are shown, with the stars following the scale of the article.
+
+![Effect of plant origin on pollen quantity per plot (Fig. 2C of the article). Means ± SE are shown, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.C.png){width="30%"}
+
+**Comparison with the article:**
+
+- **Origin:** the article found very strong evidence that plant origin affected pollen quantity per plot (χ² = 23.84, p < 0.001, ****). In our analysis, χ² = [15.43] and p = [8.6e-05],So our χ² value was lower than in the article, but the conclusion is the same: native plants produced more pollen per plot than non-native plants. 
+
+- **Why native plants have more pollen per plot:** pollen per plot is pollen per flower × number of flowers. The article found no difference between native and non-native plants in pollen per flower (χ² = 1.87, p = 0.17), but native plants produced many more flowers (Fig. 2A). So the difference in pollen quantity per plot comes mainly from the higher flower density of native plants.
+
+
 ### effect of irrigation treatment on nectar volume per plot (average nectar volume per flower * flower density per plot)
 #Nectar volume per plot vs. irrigation 
 In the article, nectar was measured on 5–10 bagged flowers per plot at the Northcentral site, twice during the bloom period of each species in both years. The nectar volume per plot was then calculated by multiplying the average nectar volume per flower by the flower density per plot on each sampling day. For the North site, where nectar was not measured, the authors used the average nectar volume per flower of each species and irrigation treatment from Northcentral.
@@ -544,8 +685,7 @@ This is our graph of the effect of irrigation treatment on nectar volume per plo
 
 - **Same direction of the effect:** in both analyses, fully irrigated plots produced more nectar per plot than partially irrigated plots. In the article, full irrigation produced 1.6 times more nectar than partial irrigation.
 - **Strength of the evidence:** the article reported weak evidence for an irrigation effect (χ² = 3.64, p = 0.05, *), while we found moderate evidence (χ² = [4.56], p = [0.033], **). Both p-values are very close to 0.05. The article's p-value is rounded to 0.05, and it was probably slightly above 0.05 (weak evidence), while ours is slightly below 0.05 (moderate evidence). So the difference in stars comes from the p-values falling on either side of the 0.05 cut-off, not from a different conclusion.
-- **Origin and interaction:** like the article, we found [no evidence] that plant origin affected nectar volume per plot (our χ² = [0.92], p = [0.340]; article χ² = 0.58, p = 0.45), and [no evidence] of an interaction between origin and irrigation (our χ² = [0.07], p = [0.80]; article χ² = 0.01, p = 0.94). This is why the article only shows the irrigation effect in the figure.
-- **Limitation:** nectar was only measured at one site (Northcentral). The values for the North site are estimated from the Northcentral measurements, so part of the variation in nectar per plot comes from flower density and not from nectar production itself.
+
 
 ### pollen quantity per plot
 
