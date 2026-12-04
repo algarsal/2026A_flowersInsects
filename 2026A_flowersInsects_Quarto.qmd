@@ -44,6 +44,9 @@ library(broom)
 library(ggsignif)
 library(ggpubr)
 library (glmmTMB)
+library(patchwork)
+library(cowplot)
+library(here)
 ```
 
 # Introduction
@@ -120,6 +123,7 @@ ad03 <- ggplot(d03, aes(x = Origin, y = Flower.density, fill = Origin)) +
   ) +
   ylab("Flower density per plot") +
   xlab("Origin of plants") +
+  ggtitle("Flower_Plot")+
   scale_fill_viridis_d(option = "E") +
   theme_bw() +
   theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
@@ -187,6 +191,7 @@ ad13 <- ggplot(d13, aes(x = Origin, y = Flower.density, fill = Origin)) +
   ) +
   ylab("Flower density per plot") +
   xlab("Origin of plants") +
+  ggtitle("Pollen_Plot")+
   scale_fill_viridis_d(option = "E") +
   theme_bw() +
   theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
@@ -245,6 +250,7 @@ ad23 <- ggplot(d23, aes(x = Origin, y = Flower.density, fill = Origin)) +
   ) +
   ylab("Flower density per plot") +
   xlab("Origin of plants") +
+  ggtitle("Pollen_Protein")+
   scale_fill_viridis_d(option = "E") +
   theme_bw() +
   theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
@@ -257,9 +263,22 @@ This is the graph from the data set of Pollen_Protein. It showcases the previous
 A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, Origin × Irrigation. What was used previously as random effects, were not found in this data source. The p-value was seen as * indicating weak evidence of an effect (p= 0.0262).
 
 The key difference on the statistical analysis led to assume that this data group was not the once used in the article for the graph and therefore we don't believe it would be wise to use it for comparison. 
- 
+
 
 Now, if we are able to compare them with the graph from the article: 
+
+```{r}
+layout <- ad03 + ad13
+
+#fig2a <- ("Original_Figures\Fig2.A.png")
+
+layout_final <- (ad03 + ad13)
+
+layout_final
+
+
+```
+ we can export this graphs as an image together and then add them all at the same time with: 
 
 ![Caption](Original_Figures\Fig2.A.png){#fig: width="30%"}
 
