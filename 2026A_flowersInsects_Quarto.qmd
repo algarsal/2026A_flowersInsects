@@ -47,6 +47,8 @@ library (glmmTMB)
 library(patchwork)
 library(cowplot)
 library(here)
+library(car)
+library(ggh4x)
 ```
 
 # Introduction
@@ -281,10 +283,6 @@ layout_final
  we can export this graphs as an image together and then add them all at the same time with: 
 
 ![Caption](Original_Figures\Fig2.A.png){#fig: width="30%"}
-
-```{r}
-knit_exit() #it renders until here
-```
 
 ### floral display per plot (average size of floral unit * number of individual floral units per plot, mm2)
 In the article, the floral display of each plot was measured on 10 randomly chosen floral units. For flower heads (Asteraceae) and radiate flowers, the area of a floral unit was calculated as a circle (A = πr²). For the two-lipped flowers of the Lamiaceae, the length of the lower lip was multiplied by the length of the upper tube of the corolla. Flower size was measured 2–4 times per year during the bloom period of each species. The floral display per plot was then calculated as the mean area of a floral unit per plot and year, multiplied by the number of flowers counted in the plot.
@@ -774,9 +772,236 @@ This is our graph of the effect of irrigation treatment on the standardized prot
 
 - the article found moderate evidence that irrigation affected the protein content of pollen (F = 4.42, p = 0.04, **). We found [the same result: F =4.4771 …, p =0.03645, **]. Fully irrigated plants had a higher protein content than partially irrigated plants.
 
-## Effects of origin and irrigation on floral resources
+## Pollinator visitation rate of each pollinator group vs. origin of plants 
+
+In the article, pollinators were observed once per month for two years at both sites, on the same days as the flower counts. On each sampling date, an observer walked along each bed twice per day (between 9:00 and 15:00) and spent one minute per plot counting every visit to a flower. Each visitor was recorded in one of eight groups: honey bees (*Apis mellifera*), bumble bees (*Bombus* spp.), carpenter bees (*Xylocopa* spp. and *Ceratina* spp.), other bees, wasps, flies (Diptera), butterflies and moths (Lepidoptera), and other insects (including pollen beetles).
+
+In the data set, these values are in the object `Flowers` (supplemental file `pollinatorsflowersperplot.csv`), with one column per pollinator group. This data set has 640 rows: 2 years × 2 sites × 8 rows (beds) × 20 plots.
+
 ```{r , results='hide'}
+load("Data/Flowers.Rdata")
+#library(car)     # Anova() = chi-square test of the model, as in the article
+#library(ggh4x)   # facetted_pos_scales() = own y-axis for each panel
+
+# Look at the data we will use
+Flowers$Honeybees
+Flowers$Bumblebees
+Flowers$Carpenterbees
+Flowers$Other.bees
+Flowers$Wasps
+Flowers$Diptera
+Flowers$Lepidoptera
+Flowers$Other.insects
+Flowers$Origin
+Flowers$Irrigation
+
+Flowers$Origin     <- as.factor(Flowers$Origin)       # Native, Nonnative
+Flowers$Irrigation <- as.factor(Flowers$Irrigation)   # Full, Partial
+# Grouping variables for the random effects must be factors (in the csv they are numbers):
+Flowers$Site <- as.factor(Flowers$Site)   # North, Northcentral
+Flowers$Plot <- as.factor(Flowers$Plot)   # 1.01 ... 8.20 (row.plot), same codes at both sites
+Flowers$Year <- as.factor(Flowers$Year)   # 1, 2
+# Site/Plot = Plot nested in Site, so plot 1.01 at North and 1.01 at Northcentral are different plots
 ```
+
+First, we calculated the mean and the standard error (SE) of the number of visits for native and non-native plants, for each of the eight pollinator groups. These are the bars of the figure. We used a `for` loop, so that the same calculation is repeated for every group.
+
+```{r , results='hide'}
+# Column names in Flowers, and the panel titles (same order)
+insects <- c("Honeybees", "Bumblebees", "Carpenterbees", "Other.bees",
+             "Wasps", "Diptera", "Lepidoptera", "Other.insects")
+pollinators8 <- c("Honey bees", "Bumble bees", "Carpenter bees", "Other bees",
+                  "Wasps", "Flies", "Butterflies and moths", "Other insects")
+
+all_means <- data.frame()   # empty table, we fill it in the loop
+
+for (k in 1:8) {
+  d03 <- data.frame(Origin = levels(Flowers$Origin),
+                    Visits = NA,
+                    SE = NA)
+  for (i in 1:2) {
+    ss <- Flowers[[insects[k]]][Flowers$Origin == d03$Origin[i]]   # visits of this group
+    ss <- ss[!is.na(ss)]                                           # remove missing values
+    d03$Visits[i] <- mean(ss)
+    d03$SE[i] <- sd(ss) / sqrt(length(ss))
+  }
+  d03$Group <- pollinators8[k]
+  all_means <- rbind(all_means, d03)
+}
+all_means
+```
+
+Our raw means are exactly the same as the bars of Figure 4 in the article (for example, honey bees 7.58 and 7.37 visits, bumble bees 7.32 and 19.11 visits, for native and non-native plants). This shows that we used the same data as the article and that the bars of the article are the raw means ± SE.
+
+To test the effects, we used the same models as the article (Supplemental Table S2):
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Pollinator visits by group (bumble bees, carpenter bees, other bees, wasps, butterflies/moths, other insects) | GLMM: Negative binomial | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+| Pollinator visits by group (honey bees, flies) | Zero-inflated GLMM: Negative binomial | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+
+A negative binomial distribution was used because the number of visits is a count with a much larger variance than the mean (overdispersion). For honey bees and flies, the article used a zero-inflated negative binomial model, which also accounts for an excess of zeros (plots where these insects could not be present at all, for example when the plants were not flowering). The random effects take into account the repeated sampling of the same plots (plot nested in site) and the variation between the two years. The significance of the fixed effects was tested with an ANOVA (Wald chi-square test, `car` package), as in the article.
+
+We used the default settings of `glmmTMB` for all models, except for carpenter bees. With the default settings, the carpenter bee model did not converge (the standard errors could not be calculated), so the effect of origin could not be tested. We therefore fitted the same model with another optimizer (BFGS). This does not change the model itself, only the way R searches for the solution.
+
+```{r , results='hide'}
+# Honey bees: ZERO-INFLATED negative binomial (Table S2)
+m_honey <- glmmTMB(Honeybees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                   ziformula = ~1, family = nbinom2, data = Flowers)
+
+# Bumble bees: negative binomial
+m_bumble <- glmmTMB(Bumblebees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                    family = nbinom2, data = Flowers)
+
+# Carpenter bees: negative binomial
+# With the default settings this model did not converge, so the origin effect could not be tested:
+# m_carpenter <- glmmTMB(Carpenterbees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+#                        family = nbinom2, data = Flowers)
+# Same model, with the BFGS optimizer:
+m_carpenter <- glmmTMB(Carpenterbees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                       family = nbinom2, data = Flowers,
+                       control = glmmTMBControl(optimizer = optim, optArgs = list(method = "BFGS")))
+
+# Other bees: negative binomial
+m_otherbees <- glmmTMB(Other.bees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                       family = nbinom2, data = Flowers)
+
+# Wasps: negative binomial
+m_wasps <- glmmTMB(Wasps ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                   family = nbinom2, data = Flowers)
+
+# Flies: ZERO-INFLATED negative binomial (Table S2)
+m_flies <- glmmTMB(Diptera ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                   ziformula = ~1, family = nbinom2, data = Flowers)
+
+# Butterflies and moths: negative binomial
+m_lepidoptera <- glmmTMB(Lepidoptera ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                         family = nbinom2, data = Flowers)
+
+# Other insects: negative binomial
+m_otherinsects <- glmmTMB(Other.insects ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                          family = nbinom2, data = Flowers)
+
+# Put the 8 models in a list (same order as pollinators8)
+models <- list(m_honey, m_bumble, m_carpenter, m_otherbees,
+               m_wasps, m_flies, m_lepidoptera, m_otherinsects)
+```
+
+Before using the results, we checked whether each model fitted well (`convergence = 0` and `Hessian OK = TRUE`):
+
+```{r}
+model_check <- data.frame(
+  Group       = pollinators8,
+  Convergence = sapply(models, function(m) m$fit$convergence),
+  Hessian_OK  = sapply(models, function(m) m$sdr$pdHess)
+)
+kable(model_check, col.names = c("Pollinator group", "Convergence (0 = OK)", "Hessian OK"))
+```
+
+Then we took the χ² and p-value of origin from the ANOVA of each model, and turned the p-value into stars with the scale of the article (**** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1).
+
+```{r , results='hide'}
+star_table <- data.frame(Group = pollinators8,
+                         Chisq = NA,
+                         p_value = NA,
+                         Star = "",
+                         Letter = LETTERS[1:8])
+
+# tryCatch(): if Anova() gives an ERROR for one group, R prints which group and the
+# error, and the loop continues with the next group
+for (k in 1:8) {
+  tryCatch({
+    aov1 <- Anova(models[[k]])
+    star_table$Chisq[k]   <- aov1["Origin", "Chisq"]
+    star_table$p_value[k] <- aov1["Origin", "Pr(>Chisq)"]
+  }, error = function(e) {
+    print(paste("ANOVA ERROR for", pollinators8[k], ":", conditionMessage(e)))
+  })
+
+  p <- star_table$p_value[k]
+  if (!is.na(p)) {
+    if (p < 0.1)   star_table$Star[k] <- "*"
+    if (p < 0.05)  star_table$Star[k] <- "**"
+    if (p < 0.01)  star_table$Star[k] <- "***"
+    if (p < 0.001) star_table$Star[k] <- "****"
+  }
+}
+
+# Results of the article (text of the Results section)
+star_table$Article_Chisq <- c(0.06, 9.76, 11.75, 11.70, 19.57, 33.30, 0.07, 15.06)
+star_table$Article_star  <- c("", "***", "****", "****", "****", "****", "", "****")
+```
+
+Our results compared with the results of the article:
+
+```{r}{r , results='hide'}
+comparison_pollinators <- kable(data.frame(Group         = star_table$Group,
+                 Our_Chisq     = round(star_table$Chisq, 2),
+                 Our_p         = signif(star_table$p_value, 2),
+                 Our_star      = star_table$Star,
+                 Article_Chisq = star_table$Article_Chisq,
+                 Article_star  = star_table$Article_star),
+      col.names = c("Pollinator group", "Our χ²", "Our p-value", "Our stars",
+                    "Article χ²", "Article stars"))
+comparison_pollinators
+```
+
+```{r , fig.width=9.5, fig.height=6.3}
+# Panels in the same order as the article (A to H)
+all_means$Group  <- factor(all_means$Group,  levels = pollinators8)
+star_table$Group <- factor(star_table$Group, levels = pollinators8)
+
+fig4 <- ggplot(all_means, aes(x = Origin, y = Visits, fill = Origin)) +
+  geom_col(width = 0.6) +
+  geom_errorbar(aes(ymin = Visits - SE, ymax = Visits + SE), width = 0.2) +
+  # stars (a bit to the right of the middle, so they do not touch the error bars)
+  geom_text(data = star_table, aes(x = 1.65, y = Inf, label = Star),
+            inherit.aes = FALSE, size = 5, vjust = 1.4) +
+  # letters A-H at the top-left, outside each panel
+  geom_text(data = star_table, aes(x = -Inf, y = Inf, label = Letter),
+            inherit.aes = FALSE, size = 5, hjust = 2.2, vjust = -0.6) +
+  coord_cartesian(clip = "off") +
+  facet_wrap(~ Group, nrow = 2, scales = "free_y") +
+  scale_fill_manual(values = c("#5E3C99", "#E6AB24")) +   # purple and gold like the article
+  # y-axis of each panel like the article (oob_keep: a bar is never deleted)
+  facetted_pos_scales(
+    y = list(
+      Group == "Honey bees"            ~ scale_y_continuous(breaks = c(0, 2.5, 5.0, 7.5),       limits = c(0, 8.7),  oob = scales::oob_keep),
+      Group == "Bumble bees"           ~ scale_y_continuous(breaks = c(0, 5, 10, 15, 20),       limits = c(0, 23.5), oob = scales::oob_keep),
+      Group == "Carpenter bees"        ~ scale_y_continuous(breaks = c(0, 1, 2),                limits = c(0, 2.8),  oob = scales::oob_keep),
+      Group == "Other bees"            ~ scale_y_continuous(breaks = c(0, 10, 20),              limits = c(0, 27.3), oob = scales::oob_keep),
+      Group == "Wasps"                 ~ scale_y_continuous(breaks = c(0, 2.5, 5.0, 7.5, 10.0), limits = c(0, 10),   oob = scales::oob_keep),
+      Group == "Flies"                 ~ scale_y_continuous(breaks = c(0, 2.5, 5.0, 7.5, 10.0), limits = c(0, 10.2), oob = scales::oob_keep),
+      Group == "Butterflies and moths" ~ scale_y_continuous(breaks = c(0, 1, 2, 3),             limits = c(0, 3.3),  oob = scales::oob_keep),
+      Group == "Other insects"         ~ scale_y_continuous(breaks = c(0, 0.5, 1.0, 1.5, 2.0),  limits = c(0, 2.25), oob = scales::oob_keep))) +
+  ylab("Pollinator visitation rate (per plot per sampling day)") +
+  xlab("Origin of plants") +
+  theme_bw() +
+  theme(legend.position = "none",
+        strip.background = element_rect(fill = "white"),
+        strip.text = element_text(size = 8, margin = margin(t = 2, b = 2)),
+        axis.text.x = element_text(size = 8),
+        panel.spacing.x = unit(1.2, "lines"),
+        plot.margin = margin(t = 10, r = 10, b = 5, l = 15))
+
+print(fig4)
+```
+
+This is our graph of the effects of plant origin on the number of visits of the different pollinator groups per plot per sampling date: (A) honey bees, (B) bumble bees, (C) carpenter bees, (D) other bees, (E) wasps, (F) flies, (G) butterflies and moths and (H) other insects. Means ± SE are shown, with the stars following the scale of the article.
+
+![Effects of plant origin on the visits of different pollinator groups (Fig. 4 of the article). Means ± SE are shown, with **** indicating very strong evidence (p < 0.001) and *** strong evidence (0.001 ≤ p < 0.01).](Original_Figures/Fig4_AH.png){width="80%"}
+
+
+**Comparison with the article:**
+
+-our bars are identical to the bars of the article, because both show the raw means ± SE of the same data.
+- **Groups with the same result:** for [bumble bees, other bees, butterflies and moths, and other insects], our χ² values were the same as in the article (for example bumble bees χ² = 9.76, other bees χ² = 11.70, other insects χ² = 15.06). For honey bees, both analyses found no evidence of an effect of origin. This shows that we used the same models as the article.
+- **Native vs. non-native plants:** like the article, we found that other bees, wasps, flies and other insects visited native plants much more than non-native plants, while bumble bees preferred non-native plants. Honey bees and butterflies/moths showed no preference for plant origin.
+- **Carpenter bees:** this is the main difference with the article. The article found very strong evidence that carpenter bees preferred non-native plants (χ² = 11.75, p < 0.001). With the default settings, our carpenter bee model did not converge. With the BFGS optimizer, the same model fitted well but found no evidence of an origin effect (χ² = [0.74], p = [0.39]). Carpenter bee visits were rare (88% of the plots had zero visits), and the higher mean of non-native plants comes mostly from a few plots (mainly the big blue salvia, *S. longispicata × farinacea*, according to the article). The random effect of plot takes these few plots into account, so the model does not find a general effect of origin. In addition, the χ² of the article for carpenter bees (11.75) is very close to the value for other bees (11.70), so a copy error in the article cannot be excluded.
+- **Wasps and flies:** the conclusion is the same as in the article (very strong evidence, ****), but our χ² values were different ([our wasps χ²=80.80] vs. 19.57, and [our flies χ²=30.008] vs. 33.30). 
+
+For wasps, we found very strong evidence for a preference for native plants (χ² = 80.51, p < 0.001), as in the article, but with a much higher χ² than reported (19.57). The result was robust: a zero-inflated negative binomial model gave the same values, and a negative binomial model of type 1 (nbinom1) also gave very strong evidence (χ² = 66.84). We could not reproduce the values of the article for wasps with any of these models, and our results for irrigation and the interaction were also different. This suggests that the authors used a different model or data version for wasps than the one described in Table S2. Our higher χ² is consistent with the raw data, where wasps visited native plants about 9.5 times more often than non-native plants.
+
 ## Influence of plant origin and irrigation on pollinator visitation rates
 ```{r , results='hide'}
 ```
@@ -784,3 +1009,6 @@ This is our graph of the effect of irrigation treatment on the standardized prot
 
 
 
+```{r}
+knit_exit() #it renders until here
+```

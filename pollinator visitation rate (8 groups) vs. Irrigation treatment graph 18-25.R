@@ -162,7 +162,17 @@ for (k in 1:8) {
 star_table_irri$Article_Chisq <- c(1.71, 0.33, 0.22, 0.91, 0.15, 0.35, 5.46, 6.73)
 star_table_irri$Article_star  <- c("", "", "", "", "", "", "**", "***")
 star_table_irri
+#compare with article
 
+comparison_pollinators <- kable(data.frame(Group         = star_table$Group,
+                                           Our_Chisq     = round(star_table$Chisq, 2),
+                                           Our_p         = signif(star_table$p_value, 2),
+                                           Our_star      = star_table$Star,
+                                           Article_Chisq = star_table$Article_Chisq,
+                                           Article_star  = star_table$Article_star),
+                                col.names = c("Pollinator group", "Our χ²", "Our p-value", "Our stars",
+                                              "Article χ²", "Article stars"))
+comparison_pollinators
 
 # 4. The figure: 8 panels, like Figure 5 of the article 
 
