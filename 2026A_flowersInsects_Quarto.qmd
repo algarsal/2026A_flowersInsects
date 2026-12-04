@@ -1002,12 +1002,149 @@ This is our graph of the effects of plant origin on the number of visits of the 
 
 For wasps, we found very strong evidence for a preference for native plants (χ² = 80.51, p < 0.001), as in the article, but with a much higher χ² than reported (19.57). The result was robust: a zero-inflated negative binomial model gave the same values, and a negative binomial model of type 1 (nbinom1) also gave very strong evidence (χ² = 66.84). We could not reproduce the values of the article for wasps with any of these models, and our results for irrigation and the interaction were also different. This suggests that the authors used a different model or data version for wasps than the one described in Table S2. Our higher χ² is consistent with the raw data, where wasps visited native plants about 9.5 times more often than non-native plants.
 
-## Influence of plant origin and irrigation on pollinator visitation rates
+### Pollinator visitation rate of each pollinator group vs. irrigation treatment 
+
+Figure 5 of the article shows the same pollinator data as Figure 4, but now compared between the two irrigation treatments. Four of the eight beds at each site received full irrigation (2 hours per day), and the other four beds received partial irrigation, which only watered the plants when the soil moisture fell below 10%.
+
+The article used the **same models** for Figure 4 and Figure 5. Each model contains origin, irrigation and their interaction, so the effect of origin (Figure 4) and the effect of irrigation (Figure 5) are tested in the same model. The only difference is which row of the ANOVA table is used: the **Origin** row for Figure 4, and the **Irrigation** row for Figure 5. Therefore, we used the models that we already fitted for Figure 4 (section above), and we did not fit them again.
+
+First, we calculated the mean and the standard error (SE) of the number of visits under full and partial irrigation, for each of the eight pollinator groups. These are the bars of the figure.
+
 ```{r , results='hide'}
+# Mean and SE for each insect group and each irrigation treatment (the bars)
+# (insects and pollinators8 were made in the Figure 4 section)
+all_means_irri <- data.frame()   # empty table, we fill it in the loop
+
+for (k in 1:8) {
+  d05 <- data.frame(Irrigation = levels(Flowers$Irrigation),
+                    Visits = NA,
+                    SE = NA)
+  for (i in 1:2) {
+    ss <- Flowers[[insects[k]]][Flowers$Irrigation == d05$Irrigation[i]]   # visits of this group
+    ss <- ss[!is.na(ss)]                                                   # remove missing values
+    d05$Visits[i] <- mean(ss)
+    d05$SE[i] <- sd(ss) / sqrt(length(ss))
+  }
+  d05$Group <- pollinators8[k]
+  all_means_irri <- rbind(all_means_irri, d05)
+}
+all_means_irri
+```
+
+As for Figure 4, our raw means are the same as the bars of Figure 5 in the article (for example, butterflies and moths 3.03 and 2.08 visits, and other insects 1.78 and 0.97 visits, under full and partial irrigation).
+
+The models are the same as for Figure 4 (Supplemental Table S2):
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Pollinator visits by group (bumble bees, carpenter bees, other bees, wasps, butterflies/moths, other insects) | GLMM: Negative binomial | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+| Pollinator visits by group (honey bees, flies) | Zero-inflated GLMM: Negative binomial | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+
+From the ANOVA of each model, we now took the χ² and p-value of **irrigation**, and turned the p-value into stars with the scale of the article (**** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1).
+
+```{r , results='hide'}
+# p-value for IRRIGATION (ANOVA, chi-square) and the star, for each group
+# (the list "models" was made in the Figure 4 section)
+star_table_irri <- data.frame(Group = pollinators8,
+                              Chisq = NA,
+                              p_value = NA,
+                              Star = "",
+                              Letter = LETTERS[1:8])
+
+for (k in 1:8) {
+  tryCatch({
+    aov1 <- Anova(models[[k]])
+    star_table_irri$Chisq[k]   <- aov1["Irrigation", "Chisq"]        # <- Irrigation row
+    star_table_irri$p_value[k] <- aov1["Irrigation", "Pr(>Chisq)"]
+  }, error = function(e) {
+    print(paste("ANOVA ERROR for", pollinators8[k], ":", conditionMessage(e)))
+  })
+
+  p <- star_table_irri$p_value[k]
+  if (!is.na(p)) {
+    if (p < 0.1)   star_table_irri$Star[k] <- "*"
+    if (p < 0.05)  star_table_irri$Star[k] <- "**"
+    if (p < 0.01)  star_table_irri$Star[k] <- "***"
+    if (p < 0.001) star_table_irri$Star[k] <- "****"
+  }
+}
+
+# Results of the article for IRRIGATION (text of the Results section)
+star_table_irri$Article_Chisq <- c(1.71, 0.33, 0.22, 0.91, 0.15, 0.35, 5.46, 6.73)
+star_table_irri$Article_p     <- c("0.19", "0.56", "0.64", "0.34", "0.69", "0.55", "0.02", "<0.01")
+star_table_irri$Article_star  <- c("", "", "", "", "", "", "**", "***")
+```
+
+Our results compared with the results of the article:
+
+```{r}
+comparison_pollinators_irri <- kable(data.frame(Group         = star_table_irri$Group,
+                 Our_Chisq     = round(star_table_irri$Chisq, 2),
+                 Our_p         = signif(star_table_irri$p_value, 2),
+                 Our_star      = star_table_irri$Star,
+                 Article_Chisq = star_table_irri$Article_Chisq,
+                 Article_p     = star_table_irri$Article_p,
+                 Article_star  = star_table_irri$Article_star),
+      col.names = c("Pollinator group", "Our χ²", "Our p-value", "Our stars",
+                    "Article χ²", "Article p-value", "Article stars"))
+
+comparison_pollinators_irri
 ```
 
 
+```{r , fig.width=9.5, fig.height=6.3}
+# Panels in the same order as the article (A to H)
+all_means_irri$Group  <- factor(all_means_irri$Group,  levels = pollinators8)
+star_table_irri$Group <- factor(star_table_irri$Group, levels = pollinators8)
 
+fig5 <- ggplot(all_means_irri, aes(x = Irrigation, y = Visits, fill = Irrigation)) +
+  geom_col(width = 0.6) +
+  geom_errorbar(aes(ymin = Visits - SE, ymax = Visits + SE), width = 0.2) +
+  # stars (a bit to the right of the middle, so they do not touch the error bars)
+  geom_text(data = star_table_irri, aes(x = 1.65, y = Inf, label = Star),
+            inherit.aes = FALSE, size = 5, vjust = 1.4) +
+  # letters A-H at the top-left, outside each panel
+  geom_text(data = star_table_irri, aes(x = -Inf, y = Inf, label = Letter),
+            inherit.aes = FALSE, size = 5, hjust = 2.2, vjust = -0.6) +
+  coord_cartesian(clip = "off") +
+  facet_wrap(~ Group, nrow = 2, scales = "free_y") +
+  scale_fill_manual(values = c("#3A7798", "#E8632B")) +   # blue (Full) and orange (Partial) like the article
+  # y-axis of each panel like Figure 5 of the article (oob_keep: a bar is never deleted)
+  facetted_pos_scales(
+    y = list(
+      Group == "Honey bees"            ~ scale_y_continuous(breaks = c(0, 2.5, 5.0, 7.5),      limits = c(0, 8.75), oob = scales::oob_keep),
+      Group == "Bumble bees"           ~ scale_y_continuous(breaks = c(0, 5, 10, 15),          limits = c(0, 16.7), oob = scales::oob_keep),
+      Group == "Carpenter bees"        ~ scale_y_continuous(breaks = c(0, 0.5, 1.0, 1.5, 2.0), limits = c(0, 2.35), oob = scales::oob_keep),
+      Group == "Other bees"            ~ scale_y_continuous(breaks = c(0, 5, 10, 15, 20),      limits = c(0, 21.4), oob = scales::oob_keep),
+      Group == "Wasps"                 ~ scale_y_continuous(breaks = c(0, 2, 4, 6),            limits = c(0, 6.35), oob = scales::oob_keep),
+      Group == "Flies"                 ~ scale_y_continuous(breaks = c(0, 2, 4, 6),            limits = c(0, 7.0),  oob = scales::oob_keep),
+      Group == "Butterflies and moths" ~ scale_y_continuous(breaks = c(0, 1, 2, 3),            limits = c(0, 3.45), oob = scales::oob_keep),
+      Group == "Other insects"         ~ scale_y_continuous(breaks = c(0, 0.5, 1.0, 1.5, 2.0), limits = c(0, 2.1),  oob = scales::oob_keep))) +
+  ylab("Pollinator visitation rate (per plot per sampling day)") +
+  xlab("Irrigation treatment") +
+  theme_bw() +
+  theme(legend.position = "none",
+        strip.background = element_rect(fill = "white"),
+        strip.text = element_text(size = 8, margin = margin(t = 2, b = 2)),
+        axis.text.x = element_text(size = 8),
+        panel.spacing.x = unit(1.2, "lines"),
+        plot.margin = margin(t = 10, r = 10, b = 5, l = 15))
+
+print(fig5)
+```
+
+This is our graph of the effects of irrigation treatment on the number of visits of the different pollinator groups per plot per sampling date: (A) honey bees, (B) bumble bees, (C) carpenter bees, (D) other bees, (E) wasps, (F) flies, (G) butterflies and moths and (H) other insects. Means ± SE are shown, with the stars following the scale of the article.
+
+![Effects of irrigation treatment on the visits of different pollinator groups (Fig. 5 of the article). Means ± SE are shown, with *** indicating strong evidence (0.001 ≤ p < 0.01) and ** moderate evidence (0.01 ≤ p < 0.05).](Original_Figures/Fig5_AH.png){width="80%"}
+
+
+**Comparison with the article:**
+
+- our bars are the same as in the article, because both show the raw means ± SE of the same data. For all groups except honey bees, the mean number of visits was a little higher under full irrigation than under partial irrigation.
+- **Groups with an effect of irrigation:** like the article, we found [moderate evidence (**)] that butterflies and moths visited fully irrigated plants more than partially irrigated plants (our χ² = 5.46, p = 0.019; article χ² = 5.46, p = 0.02), and [strong evidence (***)] for other insects (our χ² = 6.73, p = 0.0095; article χ² = 6.73, p < 0.01). Under full irrigation, butterflies and moths made about 3.0 visits per plot and other insects about 1.8 visits, compared with 2.1 and 1.0 visits under partial irrigation.
+- **Groups without an effect of irrigation:** like the article, we found [no evidence] of an effect of irrigation for honey bees, bumble bees, carpenter bees, other bees, wasps and flies. For these groups the differences between full and partial irrigation were small compared with the large variation between plots.
+- **Differences in χ² values:** [describe the groups where our χ² was different from the article, for example wasps (our χ² = 2.03, article χ² = 0.15)]. As for Figure 4, our wasp results could not be reproduced exactly, which suggests that the authors used a different model or data version for wasps. The carpenter bee model was fitted with the BFGS optimizer (see Figure 4).
+- **Interpretation:** the article explains that irrigation had only a small effect on most pollinators because 2021 and 2022 had a lot of rain in Florida, so the partially irrigated plants did not suffer much from water limitation. The groups that responded (butterflies and moths, and other insects such as pollen beetles) may be more sensitive to the higher nectar volume and pollen quantity of fully irrigated plots.
 
 ```{r}
 knit_exit() #it renders until here
