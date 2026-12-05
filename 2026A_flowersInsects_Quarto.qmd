@@ -49,6 +49,7 @@ library(cowplot)
 library(here)
 library(car)
 library(ggh4x)
+library(scales)
 ```
 
 # Introduction
