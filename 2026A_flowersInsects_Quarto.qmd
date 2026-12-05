@@ -685,9 +685,131 @@ This is our graph of the effect of irrigation treatment on nectar volume per plo
 - **Strength of the evidence:** the article reported weak evidence for an irrigation effect (χ² = 3.64, p = 0.05, *), while we found moderate evidence (χ² = [4.56], p = [0.033], **). Both p-values are very close to 0.05. The article's p-value is rounded to 0.05, and it was probably slightly above 0.05 (weak evidence), while ours is slightly below 0.05 (moderate evidence).
 
 ### Effects of irrigation on pollen quantity per plot 
+
 ```{r , results='hide'}
+load("Data/Flowers.Rdata")
+
+df_pollen <- Pollen_Plot
+
+# Look at the data
+str(df_pollen)
+table(df_pollen$Year)   # only year 2
+table(df_pollen$Site)
+
+# Remove Ilex (no pollen, excluded in the article)
+df_pollen <- df_pollen[df_pollen$Genera != "Ilex", ]
+
+df_pollen$Pollen <- df_pollen$Pollen_per_plot
+summary(df_pollen$Pollen)
+
+# Factors for the model
+df_pollen$Origin     <- as.factor(df_pollen$Origin)
+df_pollen$Irrigation <- factor(df_pollen$Irrigation, levels = c("Full", "Partial"))
+df_pollen$Site       <- as.factor(df_pollen$Site)
+df_pollen$Plot       <- as.factor(df_pollen$Plot)
 ```
 
+First, we calculated the mean and the standard error (SE) of pollen quantity per plot for each irrigation treatment. These are the bars of the figure. We also checked how many plots had no pollen at all.
+
+```{r , results='hide'}
+# Keep only plots with a pollen value and an irrigation treatment
+d_irr <- df_pollen %>%
+  filter(!is.na(Pollen), !is.na(Irrigation))
+
+# Share of plots with 0 pollen
+mean(d_irr$Pollen == 0)
+
+# Mean and SE per irrigation treatment
+sum_irr <- d_irr %>%
+  group_by(Irrigation) %>%
+  summarise(
+    n    = n(),
+    Mean = mean(Pollen),
+    SD   = sd(Pollen),
+    SE   = SD / sqrt(n),
+    .groups = "drop"
+  )
+sum_irr
+
+# How many times more pollen under full irrigation?
+sum_irr$Mean[sum_irr$Irrigation == "Full"] / sum_irr$Mean[sum_irr$Irrigation == "Partial"]
+```
+
+For Figure 2E, we used the **Irrigation** row of the ANOVA table instead of the Origin row.
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Total pollen quantity per plot per sampling day | GLMM: Negative binomial | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) |
+
+As explained for Figure 2C, year was not included as a random effect, because pollen was only counted in the second year.
+```{r , results='hide'}
+# The statistics: the model of the article (same model as for Fig. 2C)
+m_pollen <- glmmTMB(
+  Pollen ~ Origin * Irrigation + (1 | Site/Plot),
+  family = nbinom2,
+  data   = df_pollen
+)
+summary(m_pollen)
+m_pollen$sdr$pdHess   # TRUE = model fitted well
+
+# ANOVA (chi-square), as in the article
+aov_pollen <- Anova(m_pollen)
+aov_pollen
+
+# Star for IRRIGATION with the ARTICLE's scale
+#   **** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1, nothing if p >= 0.1
+p_irr_pollen <- aov_pollen["Irrigation", "Pr(>Chisq)"]
+star_irr <- ""
+if (p_irr_pollen < 0.1)   star_irr <- "*"
+if (p_irr_pollen < 0.05)  star_irr <- "**"
+if (p_irr_pollen < 0.01)  star_irr <- "***"
+if (p_irr_pollen < 0.001) star_irr <- "****"
+star_irr
+```
+
+Our results compared with the results of the article (Table 1 of the article):
+
+```{r}
+comparison_pollen_irr <- data.frame(
+  Effect        = c("Origin", "Irrigation", "Origin x Irrigation"),
+  Our_Chisq     = round(aov_pollen$Chisq, 2),
+  Our_p         = signif(aov_pollen$`Pr(>Chisq)`, 2),
+  Article_Chisq = c(23.84, 10.32, 0.47),
+  Article_p     = c("<0.001", "0.01", "0.49")
+)
+kable(comparison_pollen_irr,
+      col.names = c("Effect", "Our χ²", "Our p-value", "Article χ²", "Article p-value"))
+```
+
+```{r}
+# Bar plot with SE error bars (like Fig. 2E)
+p_pollen_irr <- ggplot(sum_irr, aes(x = Irrigation, y = Mean, fill = Irrigation)) +
+  geom_col(width = 0.5) +
+  geom_errorbar(aes(ymin = pmax(Mean - SE, 0), ymax = Mean + SE), width = 0.1) +
+  # star from the model, just above the highest error bar
+  annotate("text", x = 1.5, y = max(sum_irr$Mean + sum_irr$SE) * 1.08,
+           label = star_irr, size = 6) +
+  ylab("Pollen quantity per plot") +
+  xlab("Irrigation treatment") +
+  scale_fill_manual(values = c("Full" = "#2F668C", "Partial" = "#E0561E")) +
+  scale_y_continuous(labels = comma, expand = expansion(mult = c(0, 0.15))) +
+  theme_bw() +
+  theme(legend.position = "none")
+
+print(p_pollen_irr)
+```
+
+This is our graph of the effect of irrigation treatment on pollen quantity per plot. Means ± SE are shown, with the stars following the scale of the article.
+
+![Effect of irrigation treatment on pollen quantity per plot (Fig. 2E of the article). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).](Original_Figures/Fig2.E.png){width="30%"}
+
+**Comparison with the article:**
+
+- **Irrigation:** the article reported moderate evidence that irrigation affected pollen quantity per plot (χ² = 10.32, p = 0.01, **). We found strong evidence (χ² = 8.80, p = 0.003, ***). Both analyses show that fully irrigated plots had more pollen than partially irrigated plots.
+
+- **Size of the difference:** the article reports that fully irrigated plots had 2.1 times more pollen than partially irrigated plots, based on the estimated means of the model (Full 68,865.93 ± 21,026.96, Partial 33,306.44 ± 10,177.63 pollen grains). Our raw means were about 90,800 (full) and 37,900 (partial) pollen grains per plot, so full irrigation gave about 2.4 times more pollen. The raw means and the estimated means of the model are calculated in different ways, so the numbers are not the same, but the direction and the size of the effect are similar.
+
+- **Why irrigation affects pollen per plot:** the article found no effect of irrigation on pollen per flower (χ² = 0.63, p = 0.43). The effect only appears at the plot level, because small reductions in both the number of flowers and the pollen per flower under partial irrigation add up when they are multiplied across all flowers in a plot.
 
 ### standardized protein amount in pollen
 In the article, pollen protein was measured on floral tissue from up to five pre-dehiscent flowers per plot, collected during peak bloom at the Northcentral site only. For the Asteraceae, five florets from five flower heads were used. The samples were ground in liquid nitrogen, the proteins were extracted with a urea buffer, and the total protein concentration was measured with a Bradford assay (absorbance at 595 nm). The protein concentration was then standardized by the dry weight of the tissue, so the result is the amount of protein per milligram of flower tissue (µg/mg).
