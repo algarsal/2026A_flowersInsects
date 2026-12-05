@@ -61,7 +61,7 @@ d8 <- ggplot(d7, aes(x = Irrigation, y = Pollen_protein, fill = Irrigation)) +
   scale_y_continuous(breaks = c(0,1,2,3,4),limits = c(0,4.4))+
   ylab("Pollen protein amount") +
   xlab("Irrigation") +
-  scale_fill_viridis_d(option = "E") +
+  scale_fill_manual(values = c("Full" = "#2F668C", "Partial" = "#E0561E")) +
   theme_bw() +
   theme(legend.position = "none")
 

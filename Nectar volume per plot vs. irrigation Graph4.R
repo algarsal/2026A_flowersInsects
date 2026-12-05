@@ -105,7 +105,7 @@ ad5 <- ggplot(d5, aes(x = Irrigation, y = nectar_per_plot, fill = Irrigation)) +
            label = star_irri, size = 6) +
   ylab("Nectar volume per plot (µL)") +
   xlab("Irrigation treatment") +
-  scale_fill_viridis_d(option = "E") +
+  scale_fill_manual(values = c("Full" = "#2F668C", "Partial" = "#E0561E")) +
   theme_bw() +
   theme(legend.position = "none")
 

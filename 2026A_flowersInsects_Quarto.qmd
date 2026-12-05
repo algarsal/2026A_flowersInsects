@@ -284,7 +284,7 @@ layout_final
 
 ![Caption](Original_Figures\Fig2.A.png){#fig: width="30%"}
 
-### floral display per plot (average size of floral unit * number of individual floral units per plot, mm2)
+### Floral display per plot (average size of floral unit * number of individual floral units per plot, mm2)
 In the article, the floral display of each plot was measured on 10 randomly chosen floral units. For flower heads (Asteraceae) and radiate flowers, the area of a floral unit was calculated as a circle (A = πr²). For the two-lipped flowers of the Lamiaceae, the length of the lower lip was multiplied by the length of the upper tube of the corolla. Flower size was measured 2–4 times per year during the bloom period of each species. The floral display per plot was then calculated as the mean area of a floral unit per plot and year, multiplied by the number of flowers counted in the plot.
 
 In the data set, these values are in the object `Flowers`, column `Display` (mm²). This data set has 640 rows: 2 years × 2 sites × 8 rows (beds) × 20 plots.
@@ -559,7 +559,7 @@ This is our graph of the effect of plant origin on pollen quantity per plot (ave
 - **Why native plants have more pollen per plot:** pollen per plot is pollen per flower × number of flowers. The article found no difference between native and non-native plants in pollen per flower (χ² = 1.87, p = 0.17), but native plants produced many more flowers (Fig. 2A). So the difference in pollen quantity per plot comes mainly from the higher flower density of native plants.
 
 
-### effect of irrigation treatment on nectar volume per plot (average nectar volume per flower * flower density per plot)
+### Effect of irrigation treatment on nectar volume per plot (average nectar volume per flower * flower density per plot)
 #Nectar volume per plot vs. irrigation 
 In the article, nectar was measured on 5–10 bagged flowers per plot at the Northcentral site, twice during the bloom period of each species in both years. The nectar volume per plot was then calculated by multiplying the average nectar volume per flower by the flower density per plot on each sampling day. For the North site, where nectar was not measured, the authors used the average nectar volume per flower of each species and irrigation treatment from Northcentral.
 
@@ -668,7 +668,7 @@ ad5 <- ggplot(d5, aes(x = Irrigation, y = nectar_per_plot, fill = Irrigation)) +
            label = star_irri, size = 6) +
   ylab("Nectar volume per plot (µL)") +
   xlab("Irrigation treatment") +
-  scale_fill_viridis_d(option = "E") +
+  scale_fill_manual(values = c("Full" = "#2F668C", "Partial" = "#E0561E")) +
   theme_bw() +
   theme(legend.position = "none")
 
@@ -682,8 +682,7 @@ This is our graph of the effect of irrigation treatment on nectar volume per plo
 **Comparison with the article:**
 
 - **Same direction of the effect:** in both analyses, fully irrigated plots produced more nectar per plot than partially irrigated plots. In the article, full irrigation produced 1.6 times more nectar than partial irrigation.
-- **Strength of the evidence:** the article reported weak evidence for an irrigation effect (χ² = 3.64, p = 0.05, *), while we found moderate evidence (χ² = [4.56], p = [0.033], **). Both p-values are very close to 0.05. The article's p-value is rounded to 0.05, and it was probably slightly above 0.05 (weak evidence), while ours is slightly below 0.05 (moderate evidence). So the difference in stars comes from the p-values falling on either side of the 0.05 cut-off, not from a different conclusion.
-
+- **Strength of the evidence:** the article reported weak evidence for an irrigation effect (χ² = 3.64, p = 0.05, *), while we found moderate evidence (χ² = [4.56], p = [0.033], **). Both p-values are very close to 0.05. The article's p-value is rounded to 0.05, and it was probably slightly above 0.05 (weak evidence), while ours is slightly below 0.05 (moderate evidence).
 
 ### Effects of irrigation on pollen quantity per plot 
 ```{r , results='hide'}
@@ -704,7 +703,7 @@ Pollen_Protein$Irrigation
 ```
 
 ```{r , results='hide'}
-# Make the data framE
+# Make the data frame
 d6 <- data.frame(
   Pollen_Protein = Pollen_Protein$Protein_amount,
   Irrigation      = as.factor(Pollen_Protein$Irrigation)
@@ -759,7 +758,7 @@ d8 <- ggplot(d7, aes(x = Irrigation, y = Pollen_protein, fill = Irrigation)) +
   scale_y_continuous(breaks = c(0,1,2,3,4),limits = c(0,4.4))+
   ylab("Pollen protein amount") +
   xlab("Irrigation") +
-  scale_fill_viridis_d(option = "E") +
+  scale_fill_manual(values = c("Full" = "#2F668C", "Partial" = "#E0561E")) +
   theme_bw() +
   theme(legend.position = "none")
 print(d8)
