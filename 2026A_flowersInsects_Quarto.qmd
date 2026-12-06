@@ -34,7 +34,7 @@ knitr:
 
 Article: Silva JJ, Kim T, Begcy K, Martini X, Knox G, Mallinger RE. 2026. Plant origin and irrigation influence floral resource value and pollinator attraction to ornamental plants. PeerJ 14:e20906 https://doi.org/10.7717/peerj.20906
 
-```{r}
+```{r , results='hide'}
 library(ggplot2)
 library(dplyr)
 library(tidyr)
@@ -113,7 +113,7 @@ predict(m1)
 ```
 
 
-```{r}
+```{r , results='hide'}
 #Let's make the graph for Pollen_Flower:
 ad03 <- ggplot(d03, aes(x = Origin, y = Flower.density, fill = Origin)) +
   geom_col(width = 0.5) +
@@ -181,7 +181,7 @@ predict(m2)
 ```
 
 
-```{r}
+```{r , results='hide'}
 #Let's make the graph:
 ad13 <- ggplot(d13, aes(x = Origin, y = Flower.density, fill = Origin)) +
   geom_col(width = 0.5) +
@@ -240,7 +240,7 @@ summary(m3) #This one is the important and from where we will get the p-values
 predict(m3)
 ```
 
-```{r}
+```{r , results='hide'}
 #Let's make the graph:
 ad23 <- ggplot(d23, aes(x = Origin, y = Flower.density, fill = Origin)) +
   geom_col(width = 0.5) +
@@ -518,7 +518,7 @@ star_pollen
 
 Our results compared with the results of the article (Table 1 of the article):
 
-```{r}
+```{r , results='hide'}
 comparison_pollen <- data.frame(
   Effect        = c("Origin", "Irrigation", "Origin x Irrigation"),
   Our_Chisq     = round(aov_pollen$Chisq, 2),
@@ -530,7 +530,7 @@ kable(comparison_pollen,
       col.names = c("Effect", "Our χ²", "Our p-value", "Article χ²", "Article p-value"))
 ```
 
-```{r}
+```{r , results='hide'}
 # Bar plot with SE error bars (like Fig. 2C)
 ad9 <- ggplot(d9, aes(x = Origin, y = Pollen, fill = Origin)) +
   geom_col(width = 0.5) +
@@ -561,7 +561,7 @@ This is our graph of the effect of plant origin on pollen quantity per plot (ave
 
 
 ### Effect of irrigation treatment on nectar volume per plot (average nectar volume per flower * flower density per plot)
-#Nectar volume per plot vs. irrigation 
+ 
 In the article, nectar was measured on 5–10 bagged flowers per plot at the Northcentral site, twice during the bloom period of each species in both years. The nectar volume per plot was then calculated by multiplying the average nectar volume per flower by the flower density per plot on each sampling day. For the North site, where nectar was not measured, the authors used the average nectar volume per flower of each species and irrigation treatment from Northcentral.
 
 ```{r , results='hide'}
@@ -770,7 +770,7 @@ star_irr
 
 Our results compared with the results of the article (Table 1 of the article):
 
-```{r}
+```{r , results='hide'}
 comparison_pollen_irr <- data.frame(
   Effect        = c("Origin", "Irrigation", "Origin x Irrigation"),
   Our_Chisq     = round(aov_pollen$Chisq, 2),
@@ -782,8 +782,8 @@ kable(comparison_pollen_irr,
       col.names = c("Effect", "Our χ²", "Our p-value", "Article χ²", "Article p-value"))
 ```
 
-```{r}
-# Bar plot with SE error bars (like Fig. 2E)
+```{r , results='hide'}
+# Bar plot with SE error bars
 p_pollen_irr <- ggplot(sum_irr, aes(x = Irrigation, y = Mean, fill = Irrigation)) +
   geom_col(width = 0.5) +
   geom_errorbar(aes(ymin = pmax(Mean - SE, 0), ymax = Mean + SE), width = 0.1) +
@@ -834,10 +834,10 @@ d6 <- data.frame(
 # See which irrigation groups we have
 levels(d6$Irrigation)
 
-# Step 6: A quick boxplot to see the data
+# A quick boxplot to see the data
 plot(Pollen_Protein ~ Irrigation, data = d6)
 
-# Step 7: Calculate the mean and the standard error (SE) for each group
+# Calculate the mean and the standard error (SE) for each group
 # We make an empty table first, with one row for each irrigation group
 d7 <- data.frame(Irrigation = levels(d6$Irrigation),
                  Pollen_Protein = NA,
@@ -855,7 +855,7 @@ d7
 ```
 
 ```{r , results='hide'}
-# Step 8: Simple test - is protein amount different between irrigation groups?
+# Simple test - is protein amount different between irrigation groups?
 m2 <- lm(Pollen_Protein ~ Irrigation, data = d6)
 anova(m2)
 ```
@@ -894,7 +894,7 @@ This is our graph of the effect of irrigation treatment on the standardized prot
 
 - the article found moderate evidence that irrigation affected the protein content of pollen (F = 4.42, p = 0.04, **). We found [the same result: F =4.4771 …, p =0.03645, **]. Fully irrigated plants had a higher protein content than partially irrigated plants.
 
-## Pollinator visitation rate of each pollinator group vs. origin of plants 
+### Pollinator visitation rate of each pollinator group vs. origin of plants 
 
 In the article, pollinators were observed once per month for two years at both sites, on the same days as the flower counts. On each sampling date, an observer walked along each bed twice per day (between 9:00 and 15:00) and spent one minute per plot counting every visit to a flower. Each visitor was recorded in one of eight groups: honey bees (*Apis mellifera*), bumble bees (*Bombus* spp.), carpenter bees (*Xylocopa* spp. and *Ceratina* spp.), other bees, wasps, flies (Diptera), butterflies and moths (Lepidoptera), and other insects (including pollen beetles).
 
@@ -955,7 +955,7 @@ all_means
 
 Our raw means are exactly the same as the bars of Figure 4 in the article (for example, honey bees 7.58 and 7.37 visits, bumble bees 7.32 and 19.11 visits, for native and non-native plants). This shows that we used the same data as the article and that the bars of the article are the raw means ± SE.
 
-To test the effects, we used the same models as the article (Supplemental Table S2):
+To test the effects, we used the same models as the article:
 
 | **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
 |-----------------------|-------------------------------|-------------------|--------------------|
@@ -1011,7 +1011,7 @@ models <- list(m_honey, m_bumble, m_carpenter, m_otherbees,
 
 Before using the results, we checked whether each model fitted well (`convergence = 0` and `Hessian OK = TRUE`):
 
-```{r}
+```{r , results='hide'}
 model_check <- data.frame(
   Group       = pollinators8,
   Convergence = sapply(models, function(m) m$fit$convergence),
@@ -1056,7 +1056,7 @@ star_table$Article_star  <- c("", "***", "****", "****", "****", "****", "", "**
 
 Our results compared with the results of the article:
 
-```{r}{r , results='hide'}
+```{r , results='hide'}
 comparison_pollinators <- kable(data.frame(Group         = star_table$Group,
                  Our_Chisq     = round(star_table$Chisq, 2),
                  Our_p         = signif(star_table$p_value, 2),
@@ -1068,7 +1068,7 @@ comparison_pollinators <- kable(data.frame(Group         = star_table$Group,
 comparison_pollinators
 ```
 
-```{r , fig.width=9.5, fig.height=6.3}
+```{r , results='hide'}
 # Panels in the same order as the article (A to H)
 all_means$Group  <- factor(all_means$Group,  levels = pollinators8)
 star_table$Group <- factor(star_table$Group, levels = pollinators8)
@@ -1199,7 +1199,7 @@ star_table_irri$Article_star  <- c("", "", "", "", "", "", "**", "***")
 
 Our results compared with the results of the article:
 
-```{r}
+```{r , results='hide'}
 comparison_pollinators_irri <- kable(data.frame(Group         = star_table_irri$Group,
                  Our_Chisq     = round(star_table_irri$Chisq, 2),
                  Our_p         = signif(star_table_irri$p_value, 2),
@@ -1214,7 +1214,7 @@ comparison_pollinators_irri
 ```
 
 
-```{r , fig.width=9.5, fig.height=6.3}
+```{r , results='hide'}
 # Panels in the same order as the article (A to H)
 all_means_irri$Group  <- factor(all_means_irri$Group,  levels = pollinators8)
 star_table_irri$Group <- factor(star_table_irri$Group, levels = pollinators8)
@@ -1231,7 +1231,7 @@ fig5 <- ggplot(all_means_irri, aes(x = Irrigation, y = Visits, fill = Irrigation
   coord_cartesian(clip = "off") +
   facet_wrap(~ Group, nrow = 2, scales = "free_y") +
   scale_fill_manual(values = c("#3A7798", "#E8632B")) +   # blue (Full) and orange (Partial) like the article
-  # y-axis of each panel like Figure 5 of the article (oob_keep: a bar is never deleted)
+  # y-axis of each panel like Figure 5 of the article 
   facetted_pos_scales(
     y = list(
       Group == "Honey bees"            ~ scale_y_continuous(breaks = c(0, 2.5, 5.0, 7.5),      limits = c(0, 8.75), oob = scales::oob_keep),
@@ -1268,6 +1268,6 @@ This is our graph of the effects of irrigation treatment on the number of visits
 - **Differences in χ² values:** [describe the groups where our χ² was different from the article, for example wasps (our χ² = 2.03, article χ² = 0.15)]. As for Figure 4, our wasp results could not be reproduced exactly, which suggests that the authors used a different model or data version for wasps. The carpenter bee model was fitted with the BFGS optimizer (see Figure 4).
 - **Interpretation:** the article explains that irrigation had only a small effect on most pollinators because 2021 and 2022 had a lot of rain in Florida, so the partially irrigated plants did not suffer much from water limitation. The groups that responded (butterflies and moths, and other insects such as pollen beetles) may be more sensitive to the higher nectar volume and pollen quantity of fully irrigated plots.
 
-```{r}
+```{r , results='hide'}
 knit_exit() #it renders until here
 ```
