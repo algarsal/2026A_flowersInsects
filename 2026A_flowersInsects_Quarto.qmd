@@ -937,13 +937,388 @@ This is our graph of the effect of irrigation treatment on the standardized prot
 
 ### Effects of plant origin pollinator visits, richness of pollinators and diversity
 
-### Pollinator visitation rate of each pollinator group vs. origin of plants 
+In the article, pollinator visits were recorded once per month over two years at both study sites. Visitors were classified into eight groups: honey bees, bumble bees, carpenter bees, other bees, wasps, flies, butterflies and moths, and other insects.
 
+Figure 3 compares native and non-native plants in terms of three overall pollinator responses: (A) total pollinator visits, (B) pollinator species richness, and (C) Shannon diversity. The article found that native plants received more visits and attracted a greater diversity of pollinators than non-native plants.
+
+![Effects of plant origin on (A) number of pollinator visits per plot observed per sampling day, (B) richness of pollinators per plot per sampling day, and (B) diversity (Shannon diversity index) of pollinators per plot per sampling day.](Original_Figures\Fig3_AC.png){#fig: width="30%"}
+
+In our data, the pollinator observations are stored in the object `Flowers`, with one column for each of the eight pollinator groups. However, these columns contain the number of visits per group, not the abundance of individual pollinator species. Therefore, we can calculate total visits and group-level diversity, but we cannot reproduce the species richness and Shannon diversity values of the article exactly.
+
+
+```{r, results='hide'}
+load("Data/Flowers.Rdata")
+
+# Look at the data
+str(Flowers)
+
+# Pollinator groups
+insects <- c("Honeybees", "Bumblebees", "Carpenterbees", "Other.bees",
+             "Wasps", "Diptera", "Lepidoptera", "Other.insects")
+
+# Check the variables
+table(Flowers$Origin)
+table(Flowers$Irrigation)
+table(Flowers$Year)
+table(Flowers$Site)
+
+# Factors for the models
+Flowers$Origin     <- as.factor(Flowers$Origin)
+Flowers$Irrigation <- as.factor(Flowers$Irrigation)
+Flowers$Site       <- as.factor(Flowers$Site)
+Flowers$Plot       <- as.factor(Flowers$Plot)
+Flowers$Year       <- as.factor(Flowers$Year)
+```
+
+First, we calculated the total number of pollinator visits per plot and sampling date by adding the visits recorded in the eight pollinator groups. We also calculated the number of groups observed in each plot and the Shannon diversity index based on the relative number of visits to each group. These last two variables describe pollinator-group richness and diversity, not species richness and diversity.
+
+```{r, results='hide'}
+# Total number of visits across the eight pollinator groups
+Flowers$Total_visits <- rowSums(Flowers[, insects], na.rm = FALSE)
+
+# Number of pollinator groups observed in each plot
+Flowers$Group_richness <- apply(
+  Flowers[, insects],
+  1,
+  function(x) {
+    if (all(is.na(x))) return(NA)
+    sum(x > 0, na.rm = TRUE)
+  }
+)
+
+# Shannon diversity calculated from the eight pollinator groups
+shannon_index <- function(x) {
+  if (all(is.na(x))) return(NA)
+
+  x <- x[!is.na(x)]
+  x <- x[x > 0]
+
+  if (length(x) == 0) return(0)
+
+  proportions <- x / sum(x)
+  -sum(proportions * log(proportions))
+}
+
+Flowers$Group_Shannon <- apply(
+  Flowers[, insects],
+  1,
+  shannon_index
+)
+```
+
+
+```{r}
+# Look at the calculated variables
+summary(Flowers$Total_visits)
+summary(Flowers$Group_richness)
+summary(Flowers$Group_Shannon)
+```
+
+Next, we calculated the mean and standard error (SE) for native and non-native plants. These values are used to draw the bars in the figure.
+
+```{r, results='hide'}
+# Calculate means and SE for the three responses
+responses <- c("Total_visits", "Group_richness", "Group_Shannon")
+
+all_means <- data.frame()
+
+for (v in responses) {
+
+  d <- data.frame(
+    Origin = Flowers$Origin,
+    Value = Flowers[[v]]
+  )
+
+  d <- d[!is.na(d$Value), ]
+
+  s <- d %>%
+    group_by(Origin) %>%
+    summarise(
+      n = n(),
+      Mean = mean(Value),
+      SD = sd(Value),
+      SE = SD / sqrt(n),
+      .groups = "drop"
+    )
+
+  s$Response <- v
+  all_means <- rbind(all_means, s)
+}
+
+all_means
+```
+
+For the statistical analysis, we used generalized linear mixed models (GLMMs). The fixed effects were plant origin, irrigation treatment and their interaction. Site, plot nested within site, and year were included as random effects.
+
+The following table summarizes the statistical models used for the three responses. The models for group richness and group Shannon diversity are analyses of the available group-level data and should not be interpreted as exact reproductions of the species-level analyses in the article.
+
+```{r}
+model_table <- data.frame(
+  Response_variable = c(
+    "Total pollinator visits per plot per sampling date",
+    "Pollinator-group richness (number of groups observed)",
+    "Pollinator-group Shannon diversity"
+  ),
+  Distribution_model = c(
+    "GLMM: Negative binomial",
+    "GLMM: Negative binomial",
+    "GLMM: Gaussian (log-transformed response)"
+  ),
+  Fixed_effects = rep(
+    "Origin, Irrigation, Origin x Irrigation",
+    3
+  ),
+  Random_effects = rep(
+    "(1 | Site/Plot) + (1 | Year)",
+    3
+  )
+)
+
+kable(
+  model_table,
+  col.names = c(
+    "Response variable",
+    "Distribution / model type",
+    "Fixed effects",
+    "Random effects"
+  )
+)
+```
+
+We then fitted the models and extracted the chi-square tests from the ANOVA tables. The significance stars follow the scale used in the article: **** p < 0.001, *** 0.001 ≤ p < 0.01, ** 0.01 ≤ p < 0.05, and * 0.05 ≤ p < 0.1.
+
+```{r, results='hide'}
+# Model A: total pollinator visits
+m_visits <- glmmTMB(
+  Total_visits ~ Origin * Irrigation +
+    (1 | Site/Plot) + (1 | Year),
+  family = nbinom2,
+  data = Flowers
+)
+
+summary(m_visits)
+m_visits$sdr$pdHess
+
+# Model B: pollinator-group richness
+m_richness <- glmmTMB(
+  Group_richness ~ Origin * Irrigation +
+    (1 | Site/Plot) + (1 | Year),
+  family = nbinom2,
+  data = Flowers
+)
+
+summary(m_richness)
+m_richness$sdr$pdHess
+
+# Model C: pollinator-group Shannon diversity
+# The logarithm is used only for positive Shannon values
+Flowers_shannon <- Flowers[
+  !is.na(Flowers$Group_Shannon) &
+    Flowers$Group_Shannon > 0,
+]
+
+m_shannon <- glmmTMB(
+  log(Group_Shannon) ~ Origin * Irrigation +
+    (1 | Site/Plot) + (1 | Year),
+  family = gaussian,
+  data = Flowers_shannon
+)
+
+summary(m_shannon)
+m_shannon$sdr$pdHess
+
+# ANOVA tables (chi-square tests)
+aov_visits   <- car::Anova(m_visits)
+aov_richness <- car::Anova(m_richness)
+aov_shannon  <- car::Anova(m_shannon)
+```
+
+```{r}
+aov_visits
+aov_richness
+aov_shannon
+```
+
+For Figure 3, we are interested in the effect of Origin, so we extracted the Origin row from each ANOVA table. The following code converts the p-values into significance stars using the article's scale.
+
+```{r}
+# Function to convert p-values into significance stars
+get_stars <- function(p) {
+  star <- ""
+
+  if (is.na(p)) return(star)
+  if (p < 0.1)   star <- "*"
+  if (p < 0.05)  star <- "**"
+  if (p < 0.01)  star <- "***"
+  if (p < 0.001) star <- "****"
+
+  star
+}
+
+# Extract the Origin results
+p_visits <- aov_visits["Origin", "Pr(>Chisq)"]
+p_richness <- aov_richness["Origin", "Pr(>Chisq)"]
+p_shannon <- aov_shannon["Origin", "Pr(>Chisq)"]
+
+star_visits <- get_stars(p_visits)
+star_richness <- get_stars(p_richness)
+star_shannon <- get_stars(p_shannon)
+
+star_visits
+star_richness
+star_shannon
+```
+
+We also created a table to compare our chi-square statistics and p-values with those reported in the article. The article values are included for reference. The comparison for richness and Shannon diversity must be interpreted with caution because our calculations are based on pollinator groups rather than individual species.
+
+```{r, results='hide'}
+# Our results for the effect of Origin
+our_results <- data.frame(
+  Response = c(
+    "Total pollinator visits",
+    "Pollinator-group richness",
+    "Pollinator-group Shannon diversity"
+  ),
+  Our_Chisq = c(
+    aov_visits["Origin", "Chisq"],
+    aov_richness["Origin", "Chisq"],
+    aov_shannon["Origin", "Chisq"]
+  ),
+  Our_p = c(
+    p_visits,
+    p_richness,
+    p_shannon
+  )
+)
+
+# Results reported in the article
+# These article values refer to total visits, species richness and species-level Shannon diversity.
+article_results <- data.frame(
+  Article_Chisq = c(22.55, 11.33, 12.00),
+  Article_p = c("<0.001", "<0.001", "<0.001")
+)
+
+comparison_fig3 <- cbind(our_results, article_results)
+```
+
+
+```{r}
+kable(
+  comparison_fig3,
+  digits = 3,
+  col.names = c(
+    "Response variable",
+    "Our χ²",
+    "Our p-value",
+    "Article χ²",
+    "Article p-value"
+  )
+)
+```
+
+
+Finally, we combined the three panels into a single figure. Native plants are shown in green and non-native plants in magenta, following the colours of Figure 3 in the article. The bars represent raw means ± SE, and the stars represent the effect of plant origin.
+
+```{r}
+# Colours similar to those used in Figure 3 of the article
+origin_colours <- c(
+  "Native" = "#487F79",
+  "Nonnative" = "#9B3A65"
+)
+
+# Function to create each panel
+make_panel <- function(data, response, y_label, star) {
+
+  d <- data %>%
+    filter(Response == response)
+
+  ymax <- max(d$Mean + d$SE, na.rm = TRUE)
+
+  ggplot(d, aes(x = Origin, y = Mean, fill = Origin)) +
+    geom_col(width = 0.6) +
+    geom_errorbar(
+      aes(
+        ymin = pmax(Mean - SE, 0),
+        ymax = Mean + SE
+      ),
+      width = 0.15
+    ) +
+    annotate(
+      "text",
+      x = 1.5,
+      y = ymax * 1.12,
+      label = star,
+      size = 6
+    ) +
+    scale_fill_manual(values = origin_colours) +
+    scale_y_continuous(
+      expand = expansion(mult = c(0, 0.2))
+    ) +
+    ylab(y_label) +
+    xlab("Plant origin") +
+    theme_bw() +
+    theme(legend.position = "none")
+}
+
+# Panel A: total visits
+fig3A <- make_panel(
+  all_means,
+  "Total_visits",
+  "Total pollinator visits",
+  star_visits
+) +
+  ggtitle("A")
+
+# Panel B: pollinator-group richness
+fig3B <- make_panel(
+  all_means,
+  "Group_richness",
+  "Number of pollinator groups",
+  star_richness
+) +
+  ggtitle("B")
+
+# Panel C: pollinator-group Shannon diversity
+fig3C <- make_panel(
+  all_means,
+  "Group_Shannon",
+  "Pollinator-group Shannon diversity",
+  star_shannon
+) +
+  ggtitle("C")
+
+# Combine the three panels
+fig3 <- fig3A + fig3B + fig3C +
+  plot_layout(ncol = 3)
+
+print(fig3)
+```
+
+This is our combined figure showing the effects of plant origin on total pollinator visits, pollinator-group richness and pollinator-group Shannon diversity. Means ± SE are shown, with the significance stars following the scale of the article.
+
+
+![Effects of plant origin on (A) number of pollinator visits per plot observed per sampling day, (B) richness of pollinators per plot per sampling day, and (B) diversity (Shannon diversity index) of pollinators per plot per sampling day.](Original_Figures\Fig3_AC.png){#fig: width="30%"}
+
+
+**Comparison with the article:**
+
+* **Total pollinator visits**: the article found that native plants received significantly more pollinator visits than non-native plants (χ² = 22.55, p < 0.001). The reported means were 7.77 ± 0.49 visits for native plants and 5.58 ± 0.60 for non-native plants. This indicates a clear preference for native plants in terms of total pollinator visitation.
+
+* **Pollinator richness**: the article found higher pollinator species richness on native plants (χ² = 11.33, p < 0.001). Our available dataset only allows us to calculate the number of pollinator groups observed, not the number of individual species. Therefore, our group-richness results cannot be compared directly with the species-richness results of the article.
+
+* **Shannon diversity**: the article also found higher Shannon diversity on native plants (χ² = 12.00, p < 0.001). Our Shannon index is calculated from the eight pollinator groups, rather than from individual species. It therefore represents group-level diversity and is not directly equivalent to the article's species-level Shannon index.
+
+* **Effect of irrigation**: for all three overall pollinator responses, the article found no significant effect of irrigation and no significant Origin × Irrigation interaction. The reported p-values were greater than 0.05 for both effects.
+
+* **Interpretation**: overall, the article shows that native plants provide greater value to pollinators because they receive more visits and support greater pollinator richness and diversity. However, the available Flowers dataset does not contain individual species-level observations, so only the total-visitation result can be reproduced as the same response variable. The richness and Shannon panels in our analysis should be understood as group-level approximations, not exact replications of panels B and C in the article.
+
+
+### Pollinator visitation rate of each pollinator group vs. origin of plants 
 In the article, pollinators were observed once per month for two years at both sites, on the same days as the flower counts. On each sampling date, an observer walked along each bed twice per day (between 9:00 and 15:00) and spent one minute per plot counting every visit to a flower. Each visitor was recorded in one of eight groups: honey bees (*Apis mellifera*), bumble bees (*Bombus* spp.), carpenter bees (*Xylocopa* spp. and *Ceratina* spp.), other bees, wasps, flies (Diptera), butterflies and moths (Lepidoptera), and other insects (including pollen beetles).
 
 In the data set, these values are in the object `Flowers` (supplemental file `pollinatorsflowersperplot.csv`), with one column per pollinator group. This data set has 640 rows: 2 years × 2 sites × 8 rows (beds) × 20 plots.
 
-```{r , results='hide'}
+```{r, results='hide'}
 load("Data/Flowers.Rdata")
 #library(car)     # Anova() = chi-square test of the model, as in the article
 #library(ggh4x)   # facetted_pos_scales() = own y-axis for each panel
@@ -969,7 +1344,8 @@ Flowers$Year <- as.factor(Flowers$Year)   # 1, 2
 # Site/Plot = Plot nested in Site, so plot 1.01 at North and 1.01 at Northcentral are different plots
 ```
 
-First, we calculated the mean and the standard error (SE) of the number of visits for native and non-native plants, for each of the eight pollinator groups. These are the bars of the figure. We used a `for loop`, so that the same calculation is repeated for every group.
+First, we calculated the mean and the standard error (SE) of the number of visits for native and non-native plants, for each of the eight pollinator groups. These are the bars of the figure. We used a for loop, so that the same calculation is repeated for every group.
+
 
 ```{r , results='hide'}
 # Column names in Flowers, and the panel titles (same order)
