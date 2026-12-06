@@ -501,9 +501,6 @@ mean(d8$Pollen == 0)
 # See which origin groups we have
 levels(d8$Origin)
 
-# A quick boxplot to see the data
-plot(Pollen ~ Origin, data = d8)
-
 # Mean and SE for each origin
 d9 <- data.frame(Origin = levels(d8$Origin),
                  Pollen = NA,
@@ -622,9 +619,6 @@ First, we calculated the mean and the standard error (SE) of nectar volume per p
 d4
 # See which irrigation groups we have
 levels(d4$Irrigation)
-
-# A quick boxplot to see the data
-plot(nectar_per_plot ~ Irrigation, data = d4)
 
 #  Calculate the mean and the standard error (SE) for each group
 # We make an empty table first, with one row for each irrigation group
@@ -870,9 +864,6 @@ d6 <- data.frame(
 )
 # See which irrigation groups we have
 levels(d6$Irrigation)
-
-# A quick boxplot to see the data
-plot(Pollen_Protein ~ Irrigation, data = d6)
 
 # Calculate the mean and the standard error (SE) for each group
 # We make an empty table first, with one row for each irrigation group
