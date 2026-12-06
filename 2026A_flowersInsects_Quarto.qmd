@@ -56,7 +56,11 @@ library(scales)
 
 blabla
 
-# Comparison of results
+# Objectives and hypotheses
+
+blabla
+
+# Methods, results and Discussion
 
 ## Effects of origin and irrigation on floral density and display
 
@@ -417,7 +421,7 @@ This is our graph of the effect of plant origin on floral display per plot (aver
 
 - **Why native plants have a larger display:** floral display is the size of one floral unit multiplied by the number of floral units. Native plants produced more flowers per plot (Fig. 2A), so their display is larger even if their flowers are not bigger.
 
-### pollen quantity per plot (average number of pollen grains per flower * flower density per plot)
+### Pollen quantity per plot (average number of pollen grains per flower * flower density per plot)
 
 In the article, pollen was counted at the Northcentral site during peak bloom. Five pre-dehiscent flowers per plot were collected, and three of them were used to count pollen grains with a hemocytometer (four aliquots per flower). The number of pollen grains per plot per sampling date was then calculated by multiplying the average number of pollen grains per flower by the flower density per plot. For the North site, where pollen was not counted, the authors used the average number of pollen grains per flower of each species and irrigation treatment from Northcentral. The two *Ilex* species (*I. glabra* and *I. cornuta*) were excluded, because the cultivars planted had only female flowers and produce no pollen.
 
@@ -770,7 +774,7 @@ star_irr
 
 Our results compared with the results of the article (Table 1 of the article):
 
-```{r , results='hide'}
+```{r}
 comparison_pollen_irr <- data.frame(
   Effect        = c("Origin", "Irrigation", "Origin x Irrigation"),
   Our_Chisq     = round(aov_pollen$Chisq, 2),
@@ -806,13 +810,13 @@ This is our graph of the effect of irrigation treatment on pollen quantity per p
 
 **Comparison with the article:**
 
-- **Irrigation:** the article reported moderate evidence that irrigation affected pollen quantity per plot (χ² = 10.32, p = 0.01, **). We found strong evidence (χ² = 8.80, p = 0.003, ***). Both analyses show that fully irrigated plots had more pollen than partially irrigated plots.
+- **Irrigation:** the article reported moderate evidence that irrigation affected pollen quantity per plot (χ² = 10.32, p = 0.01, ** ). We found strong evidence (χ² = 8.80, p = 0.003, ***). Both analyses show that fully irrigated plots had more pollen than partially irrigated plots.
 
 - **Size of the difference:** the article reports that fully irrigated plots had 2.1 times more pollen than partially irrigated plots, based on the estimated means of the model (Full 68,865.93 ± 21,026.96, Partial 33,306.44 ± 10,177.63 pollen grains). Our raw means were about 90,800 (full) and 37,900 (partial) pollen grains per plot, so full irrigation gave about 2.4 times more pollen. The raw means and the estimated means of the model are calculated in different ways, so the numbers are not the same, but the direction and the size of the effect are similar.
 
 - **Why irrigation affects pollen per plot:** the article found no effect of irrigation on pollen per flower (χ² = 0.63, p = 0.43). The effect only appears at the plot level, because small reductions in both the number of flowers and the pollen per flower under partial irrigation add up when they are multiplied across all flowers in a plot.
 
-### standardized protein amount in pollen
+### Standardized protein amount in pollen
 In the article, pollen protein was measured on floral tissue from up to five pre-dehiscent flowers per plot, collected during peak bloom at the Northcentral site only. For the Asteraceae, five florets from five flower heads were used. The samples were ground in liquid nitrogen, the proteins were extracted with a urea buffer, and the total protein concentration was measured with a Bradford assay (absorbance at 595 nm). The protein concentration was then standardized by the dry weight of the tissue, so the result is the amount of protein per milligram of flower tissue (µg/mg).
 
 In the data set, these values are in the object `Pollen_Protein` (supplemental file `pollen_protein.csv`, column `Protein_amount`). This data set has 120 plots, all from the Northcentral site. The flower tissue of each plot was pooled for processing, so there is one value per plot.
@@ -890,9 +894,15 @@ print(d8)
 This is our graph of the effect of irrigation treatment on the standardized protein amount in pollen. Means ± SE are shown, with the stars following the scale of the article (** moderate evidence, 0.01 ≤ p < 0.05).
 
 ![Effect of irrigation treatment on the standardized protein amount in pollen (Fig. 2F of the article). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).](Original_Figures/Fig2.F.png){width="30%"}
+
 **Comparison with the article:**
 
-- the article found moderate evidence that irrigation affected the protein content of pollen (F = 4.42, p = 0.04, **). We found [the same result: F =4.4771 …, p =0.03645, **]. Fully irrigated plants had a higher protein content than partially irrigated plants.
+- the article found moderate evidence that irrigation affected the protein content of pollen (F = 4.42, p = 0.04, ** ). We found [the same result: F =4.4771 …, p =0.03645, **]. Fully irrigated plants had a higher protein content than partially irrigated plants.
+
+
+##Influence of plant origin and irrigation on pollinator visitation rates
+
+### Effects of plant origin on (A) number of pollinator visits per plot observed per sampling day, (B) richness of pollinators per plot per sampling day, and (C) diversity (Shannon diversity index) of pollinators per plot per sampling day.
 
 ### Pollinator visitation rate of each pollinator group vs. origin of plants 
 
@@ -926,7 +936,7 @@ Flowers$Year <- as.factor(Flowers$Year)   # 1, 2
 # Site/Plot = Plot nested in Site, so plot 1.01 at North and 1.01 at Northcentral are different plots
 ```
 
-First, we calculated the mean and the standard error (SE) of the number of visits for native and non-native plants, for each of the eight pollinator groups. These are the bars of the figure. We used a `for` loop, so that the same calculation is repeated for every group.
+First, we calculated the mean and the standard error (SE) of the number of visits for native and non-native plants, for each of the eight pollinator groups. These are the bars of the figure. We used a `for loop`, so that the same calculation is repeated for every group.
 
 ```{r , results='hide'}
 # Column names in Flowers, and the panel titles (same order)
@@ -1011,7 +1021,7 @@ models <- list(m_honey, m_bumble, m_carpenter, m_otherbees,
 
 Before using the results, we checked whether each model fitted well (`convergence = 0` and `Hessian OK = TRUE`):
 
-```{r , results='hide'}
+```{r}
 model_check <- data.frame(
   Group       = pollinators8,
   Convergence = sapply(models, function(m) m$fit$convergence),
@@ -1048,7 +1058,10 @@ for (k in 1:8) {
     if (p < 0.001) star_table$Star[k] <- "****"
   }
 }
+```
 
+
+```{r}
 # Results of the article (text of the Results section)
 star_table$Article_Chisq <- c(0.06, 9.76, 11.75, 11.70, 19.57, 33.30, 0.07, 15.06)
 star_table$Article_star  <- c("", "***", "****", "****", "****", "****", "", "****")
@@ -1056,7 +1069,7 @@ star_table$Article_star  <- c("", "***", "****", "****", "****", "****", "", "**
 
 Our results compared with the results of the article:
 
-```{r , results='hide'}
+```{r}
 comparison_pollinators <- kable(data.frame(Group         = star_table$Group,
                  Our_Chisq     = round(star_table$Chisq, 2),
                  Our_p         = signif(star_table$p_value, 2),
@@ -1117,9 +1130,13 @@ This is our graph of the effects of plant origin on the number of visits of the 
 **Comparison with the article:**
 
 -our bars are identical to the bars of the article, because both show the raw means ± SE of the same data.
+
 - **Groups with the same result:** for [bumble bees, other bees, butterflies and moths, and other insects], our χ² values were the same as in the article (for example bumble bees χ² = 9.76, other bees χ² = 11.70, other insects χ² = 15.06). For honey bees, both analyses found no evidence of an effect of origin. This shows that we used the same models as the article.
+
 - **Native vs. non-native plants:** like the article, we found that other bees, wasps, flies and other insects visited native plants much more than non-native plants, while bumble bees preferred non-native plants. Honey bees and butterflies/moths showed no preference for plant origin.
+
 - **Carpenter bees:** this is the main difference with the article. The article found very strong evidence that carpenter bees preferred non-native plants (χ² = 11.75, p < 0.001). With the default settings, our carpenter bee model did not converge. With the BFGS optimizer, the same model fitted well but found no evidence of an origin effect (χ² = [0.74], p = [0.39]). Carpenter bee visits were rare (88% of the plots had zero visits), and the higher mean of non-native plants comes mostly from a few plots (mainly the big blue salvia, *S. longispicata × farinacea*, according to the article). The random effect of plot takes these few plots into account, so the model does not find a general effect of origin. In addition, the χ² of the article for carpenter bees (11.75) is very close to the value for other bees (11.70), so a copy error in the article cannot be excluded.
+
 - **Wasps and flies:** the conclusion is the same as in the article (very strong evidence, ****), but our χ² values were different ([our wasps χ²=80.80] vs. 19.57, and [our flies χ²=30.008] vs. 33.30). 
 
 For wasps, we found very strong evidence for a preference for native plants (χ² = 80.51, p < 0.001), as in the article, but with a much higher χ² than reported (19.57). The result was robust: a zero-inflated negative binomial model gave the same values, and a negative binomial model of type 1 (nbinom1) also gave very strong evidence (χ² = 66.84). We could not reproduce the values of the article for wasps with any of these models, and our results for irrigation and the interaction were also different. This suggests that the authors used a different model or data version for wasps than the one described in Table S2. Our higher χ² is consistent with the raw data, where wasps visited native plants about 9.5 times more often than non-native plants.
@@ -1132,7 +1149,7 @@ The article used the **same models** for Figure 4 and Figure 5. Each model conta
 
 First, we calculated the mean and the standard error (SE) of the number of visits under full and partial irrigation, for each of the eight pollinator groups. These are the bars of the figure.
 
-```{r , results='hide'}
+```{r}
 # Mean and SE for each insect group and each irrigation treatment (the bars)
 # (insects and pollinators8 were made in the Figure 4 section)
 all_means_irri <- data.frame()   # empty table, we fill it in the loop
@@ -1190,7 +1207,10 @@ for (k in 1:8) {
     if (p < 0.001) star_table_irri$Star[k] <- "****"
   }
 }
+```
 
+
+```{r}
 # Results of the article for IRRIGATION (text of the Results section)
 star_table_irri$Article_Chisq <- c(1.71, 0.33, 0.22, 0.91, 0.15, 0.35, 5.46, 6.73)
 star_table_irri$Article_p     <- c("0.19", "0.56", "0.64", "0.34", "0.69", "0.55", "0.02", "<0.01")
@@ -1199,7 +1219,7 @@ star_table_irri$Article_star  <- c("", "", "", "", "", "", "**", "***")
 
 Our results compared with the results of the article:
 
-```{r , results='hide'}
+```{r}
 comparison_pollinators_irri <- kable(data.frame(Group         = star_table_irri$Group,
                  Our_Chisq     = round(star_table_irri$Chisq, 2),
                  Our_p         = signif(star_table_irri$p_value, 2),
@@ -1262,12 +1282,14 @@ This is our graph of the effects of irrigation treatment on the number of visits
 
 **Comparison with the article:**
 
-- our bars are the same as in the article, because both show the raw means ± SE of the same data. For all groups except honey bees, the mean number of visits was a little higher under full irrigation than under partial irrigation.
+
+- Our bars are the same as in the article, because both show the raw means ± SE of the same data. For all groups except honey bees, the mean number of visits was a little higher under full irrigation than under partial irrigation.
 - **Groups with an effect of irrigation:** like the article, we found [moderate evidence (**)] that butterflies and moths visited fully irrigated plants more than partially irrigated plants (our χ² = 5.46, p = 0.019; article χ² = 5.46, p = 0.02), and [strong evidence (***)] for other insects (our χ² = 6.73, p = 0.0095; article χ² = 6.73, p < 0.01). Under full irrigation, butterflies and moths made about 3.0 visits per plot and other insects about 1.8 visits, compared with 2.1 and 1.0 visits under partial irrigation.
 - **Groups without an effect of irrigation:** like the article, we found [no evidence] of an effect of irrigation for honey bees, bumble bees, carpenter bees, other bees, wasps and flies. For these groups the differences between full and partial irrigation were small compared with the large variation between plots.
 - **Differences in χ² values:** [describe the groups where our χ² was different from the article, for example wasps (our χ² = 2.03, article χ² = 0.15)]. As for Figure 4, our wasp results could not be reproduced exactly, which suggests that the authors used a different model or data version for wasps. The carpenter bee model was fitted with the BFGS optimizer (see Figure 4).
 - **Interpretation:** the article explains that irrigation had only a small effect on most pollinators because 2021 and 2022 had a lot of rain in Florida, so the partially irrigated plants did not suffer much from water limitation. The groups that responded (butterflies and moths, and other insects such as pollen beetles) may be more sensitive to the higher nectar volume and pollen quantity of fully irrigated plots.
 
-```{r , results='hide'}
-knit_exit() #it renders until here
-```
+
+# Conclusion
+
+blabla
