@@ -54,19 +54,51 @@ library(scales)
 
 # Introduction
 
-blabla
+Pollinators play an essential role in ecosystem functioning and plant reproduction. However, their populations are increasingly affected by habitat loss and environmental changes, making the availability of floral resources an important factor in supporting pollinator communities. Ornamental plants used in gardens and urban landscapes may provide valuable sources of nectar and pollen, but their contribution can depend on plant characteristics and growing conditions.
+
+One important factor is plant origin. Native plants may have ecological advantages because they have evolved within local ecosystems, although non-native ornamental plants can also provide floral resources and attract a variety of pollinators. In addition, irrigation can influence plant growth, flower production and the quantity of nectar and pollen available to insects.
+
+The study by Silva et al. (2026), Plant origin and irrigation influence floral resource value and pollinator attraction to ornamental plants, investigates these relationships by comparing native and non-native ornamental plants under different irrigation treatments. It examines floral density, floral display, pollen and nectar resources, as well as pollinator visitation.
+
+In this project, we use the data provided with the original study to reproduce and examine some of its statistical analyses using R. By comparing our results with those reported in the article, we aim to understand how plant origin and irrigation influence floral resources and pollinator attraction, while also evaluating whether the original statistical findings can be reproduced.
 
 # Objectives and hypotheses
 
-blabla
+The main objective of this project is to investigate the effects of plant origin (native vs. non-native) and irrigation treatment (full vs. partial) on floral resource availability and pollinator attraction, using the data from Silva et al. (2026).
 
-# Methods, results and Discussion
+The specific objectives are:
+
+- To evaluate whether plant origin influences floral density and floral display per plot.
+
+- To investigate whether plant origin and irrigation affect pollen quantity, nectar production and pollen protein content.
+
+- To analyse whether plant origin influences the visitation rates of different pollinator groups.
+
+- To examine whether irrigation treatment affects pollinator visitation rates.
+
+- To reproduce the statistical analyses presented in the original article and compare our results with the published findings.
+
+Based on the original study, we propose the following hypotheses:
+
+* H1 – Plant origin: Native plants are expected to provide greater floral resources per plot, particularly in terms of flower density and total floral display, than non-native plants.
+
+* H2 – Irrigation: Fully irrigated plants are expected to provide greater floral resources, including nectar and pollen, than partially irrigated plants.
+
+* H3 – Pollinator attraction: Pollinator visitation rates are expected to differ between native and non-native plants, although the response may vary among pollinator groups.
+
+* H4 – Irrigation and pollinator visitation: Fully irrigated plants may attract more pollinator visits due to their potentially greater availability of floral resources.
+
+* H5 – Interaction between origin and irrigation: The effects of irrigation may differ depending on plant origin, meaning that native and non-native plants may respond differently to irrigation treatments.
+
+Finally, we expect our statistical analyses to produce results broadly consistent with those reported in the original article, although some differences may arise from model fitting, data structure or statistical assumptions.
+
+# Methods, Results and Discussion
 
 ## Effects of origin and irrigation on floral density and display
 
 ### Floral density per plot (number of individual floral units per plot)
 
-In the data set available on the article, we find at least three data sources that could correspond to what was used in the article. 
+The available dataset contains three data sources with a `Flower_density` variable: `Pollen_Flower`, `Pollen_Plot` and `Pollen_Protein`. Since the article describes floral density as the estimated number of flowers per plant multiplied by the number of plants per plot, we examined all three datasets to determine which one provided results most consistent with the original analysis.
 
 ```{r , results='hide'}
 load("Data/Flowers.Rdata")
@@ -83,9 +115,7 @@ Pollen_Protein$Flower_density
 Pollen_Protein$Origin
 ```
 
-Therefore, we decided to work with each data set and see what data matches best.
-
-First, we start with Pollen_Flower. 
+The first analysis used the `Pollen_Flower` dataset. The mean floral density and standard error (SE) were calculated for native and non-native plants. A negative binomial GLMM was fitted, including plant origin, irrigation treatment and their interaction as fixed effects, and site, plot nested within site, and year as random effects.
 
 ```{r , results='hide'}
 #For Pollen_Flower group of data:
@@ -137,7 +167,7 @@ ad03 <- ggplot(d03, aes(x = Origin, y = Flower.density, fill = Origin)) +
 
 print(ad03)
 ```
-This is the graph from the data set of Pollen_Flower. It showcases the effect of plant origin on (A) floral density per plot (number of individual floral units per plot). The p-value was seen as *** indicating strong evidence of an effect (p=1.31e-06). 
+The results showed a significant effect of plant origin on floral density per plot (p = 1.31 × 10⁻⁶), indicating strong evidence that native and non-native plants differed in the number of floral units produced. The graph displays the mean floral density for each origin group, with error bars representing ± SE.
 
 
 | **Distribution / model type** | **Fixed effects**                     | **Random effects**          |
@@ -152,8 +182,7 @@ Once it is compared with the graph from the original article, it is possible to 
 ![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ±  SE are shown for each variable, with **** indicating very strong evidence of an effect ( p<0.001).](Original_Figures\Fig2.A.png){#fig: width="30%"}
 
 
-
-We keep working with the next data set: Pollen_Plot. 
+The second analysis used the `Pollen_Plot` dataset, following the same procedure to calculate the mean floral density and SE for each plant-origin group. The same negative binomial GLMM structure was applied, with origin, irrigation and their interaction as fixed effects, and site, plot nested within site, and year as random effects.
 
 ```{r , results='hide'}
 #For Pollen_Plot group of data:
@@ -206,13 +235,12 @@ ad13 <- ggplot(d13, aes(x = Origin, y = Flower.density, fill = Origin)) +
 print(ad13)
 ```
 
-This is the graph from the data set of Pollen_Plot. It showcases the same commented effect on  floral density per plot. 
+The analysis also showed a significant effect of plant origin on floral density (p = 3.3 × 10⁻⁵), providing strong evidence of a difference between native and non-native plants. However, the resulting graph still differed from the original figure.
 
 A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, Origin × Irrigation and random effects (1 | Site/Plot) + (1 | Year). The p-value was seen as *** indicating strong evidence of an effect (p= 3.3e-05).
 
-There are still differences from the original graph.
 
-We still have hope with the last data set Pollen_Protein: 
+Finally, we examined the `Pollen_Protein` dataset. The mean floral density and SE were calculated for each origin group, and a negative binomial GLMM was fitted with plant origin, irrigation and their interaction as fixed effects.
 
 ```{r , results='hide'}
 #For Pollen_Protein group of data:
@@ -265,12 +293,9 @@ ad23 <- ggplot(d23, aes(x = Origin, y = Flower.density, fill = Origin)) +
 print(ad23)
 ```
 
-This is the graph from the data set of Pollen_Protein. It showcases the previously commented effect on  floral density per plot. 
+This is the graph from the data set of `Pollen_Protein`. It showcases the previously commented effect on  floral density per plot. 
 
-A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, Origin × Irrigation. What was used previously as random effects, were not found in this data source. The p-value was seen as * indicating weak evidence of an effect (p= 0.0262).
-
-The key difference on the statistical analysis led to assume that this data group was not the once used in the article for the graph and therefore we don't believe it would be wise to use it for comparison. 
-
+In this case, the model did not include the random effects used in the previous analyses, since the corresponding grouping variables were not available in this data source. The results showed a significant effect of plant origin (p = 0.0262), indicating evidence of a difference between native and non-native plants. However, the evidence was weaker than in the other two analyses.
 
 Now, if we are able to compare them with the graph from the article: 
 
@@ -283,11 +308,19 @@ layout_final <- (ad03 + ad13)
 
 layout_final
 
+#Another idea is to export these graphs as an image, and then add them together just like the ones in the article
+
 
 ```
- we can export this graphs as an image together and then add them all at the same time with: 
+ 
 
-![Caption](Original_Figures\Fig2.A.png){#fig: width="30%"}
+![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ±  SE are shown for each variable, with **** indicating very strong evidence of an effect ( p<0.001).](Original_Figures\Fig2.A.png){#fig: width="30%"}
+
+**Overall comparison and dataset selection**
+
+The three datasets all showed evidence of an effect of plant origin on floral density, but the strength of the evidence and the model structures differed. The `Pollen_Flower` and `Pollen_Plot` datasets produced very similar statistical conclusions (p < 0.001) and allowed us to include the random effects used in the article. In contrast, the `Pollen_Protein` dataset produced weaker evidence (p = 0.0262) and did not allow the same random-effects structure to be fitted.
+
+However, neither of the first two datasets reproduced the original graph exactly. Based on the available information, it is therefore not possible to identify with certainty which dataset was used for Fig. 2A in the article. The `Pollen_Protein` dataset appears less suitable for this purpose, while `Pollen_Flower` and `Pollen_Plot` remain the more comparable alternatives.
 
 ### Floral display per plot (average size of floral unit * number of individual floral units per plot, mm2)
 In the article, the floral display of each plot was measured on 10 randomly chosen floral units. For flower heads (Asteraceae) and radiate flowers, the area of a floral unit was calculated as a circle (A = πr²). For the two-lipped flowers of the Lamiaceae, the length of the lower lip was multiplied by the length of the upper tube of the corolla. Flower size was measured 2–4 times per year during the bloom period of each species. The floral display per plot was then calculated as the mean area of a floral unit per plot and year, multiplied by the number of flowers counted in the plot.
@@ -902,7 +935,7 @@ This is our graph of the effect of irrigation treatment on the standardized prot
 
 ##Influence of plant origin and irrigation on pollinator visitation rates
 
-### Effects of plant origin on (A) number of pollinator visits per plot observed per sampling day, (B) richness of pollinators per plot per sampling day, and (C) diversity (Shannon diversity index) of pollinators per plot per sampling day.
+### Effects of plant origin pollinator visits, richness of pollinators and diversity
 
 ### Pollinator visitation rate of each pollinator group vs. origin of plants 
 
@@ -1290,6 +1323,18 @@ This is our graph of the effects of irrigation treatment on the number of visits
 - **Interpretation:** the article explains that irrigation had only a small effect on most pollinators because 2021 and 2022 had a lot of rain in Florida, so the partially irrigated plants did not suffer much from water limitation. The groups that responded (butterflies and moths, and other insects such as pollen beetles) may be more sensitive to the higher nectar volume and pollen quantity of fully irrigated plots.
 
 
-# Conclusion
+# Conclusions
 
-blabla
+Overall, our analysis supports the idea that both plant origin and irrigation influence floral resource availability and pollinator attraction, although their effects differ depending on the variable considered.
+
+Regarding plant origin, native plants generally produced greater floral resources than non-native plants. We found higher flower density, larger floral displays and greater pollen quantities per plot in native plants. These results are consistent with the findings of the original study and support our first hypothesis.
+
+Regarding irrigation, fully irrigated plants generally provided greater floral resources than partially irrigated plants. In particular, we observed differences in nectar volume per plot, pollen quantity per plot and pollen protein content. These findings partially support our second hypothesis, suggesting that irrigation can influence the quantity and nutritional quality of resources available to pollinators.
+
+Pollinator responses also varied depending on the group considered. Several groups, including other bees, wasps, flies and other insects, showed greater visitation rates on native plants, whereas bumble bees showed a preference for non-native plants. Honey bees and butterflies and moths showed no clear preference for plant origin. These differences highlight that pollinator attraction is not uniform across groups and that different insects may respond differently to plant characteristics.
+
+Similarly, irrigation had a more limited effect on pollinator visitation than on floral resource production. Butterflies and moths and other insects showed higher visitation rates under full irrigation, while most other pollinator groups showed no clear response.
+
+Finally, comparing our results with the original article showed that several statistical findings could be successfully reproduced, particularly those related to floral resources. However, some differences were observed in the statistical results for individual pollinator groups, especially carpenter bees and wasps. These discrepancies highlight the importance of model selection, convergence and data structure when reproducing statistical analyses.
+
+In conclusion, our results suggest that native plants are generally valuable for supporting floral resources and attracting pollinators, while irrigation can further improve the availability and quality of these resources. However, the response varies among pollinator groups, demonstrating the complexity of plant-pollinator interactions. This study also illustrates how statistical modelling in R can be used to investigate ecological relationships and evaluate the reproducibility of scientific research.
