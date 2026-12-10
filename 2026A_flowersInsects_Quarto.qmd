@@ -2,28 +2,35 @@
 title: "Revision of the article: Plant origin and irrigation influence floral resource value and pollinator attraction to ornamental plants."
 subtitle: 2026A_flowerInsects
 autor: "Ana Vilaplana (vilapl-ana), Shabrin Jahan Shaili (Shabrin-Jahan) and Md.Asif Ibne Habib (asifih79-hue)"
+
 title-block-banner: true
 date: last-modified
 date-format: iso
 lang: en-US
 language:
   title-block-published: "Last modified"
-echo: true
-code-fold: true
-toc: true
-toc-location: body
-number-sections: true
-toc-depth: 6
-toc-title: Table of contents
+
+echo: true #we keep it with true because we want the chunks of code to show in our assignment
+code-fold: true #Folds the code
+
 format:
   html:
-    embed-resources: true
-    self-contained-math: true
+    toc: true #Table Of Contents
+    toc-location: body
+    toc-depth: 3
+    toc-title: Table of contents
+    number-sections: true #Numbers each section
+    embed-resources: true #idk what this does
+
+execute:
+  echo: true
+  code-fold: true
+  message: false
+  warning: false
+
 knitr:
   opts_chunk:
     fig.path: Figures
-    message: false
-    warning: false
     results: markup
     dev: png
     dev.args:
@@ -31,6 +38,12 @@ knitr:
     dpi: 100
 
 ---
+#We want the text justified
+<style>
+p, li, blockquote {
+  text-align: justify;
+}
+</style>
 
 Article: Silva JJ, Kim T, Begcy K, Martini X, Knox G, Mallinger RE. 2026. Plant origin and irrigation influence floral resource value and pollinator attraction to ornamental plants. PeerJ 14:e20906 https://doi.org/10.7717/peerj.20906
 
