@@ -320,3 +320,6 @@ PCA_plot <- ggplot() +
   )
 
 print(PCA_plot)
+
+#we could do it with all the insects not separated by groups
+# and also discriminant analysis taking into account origin

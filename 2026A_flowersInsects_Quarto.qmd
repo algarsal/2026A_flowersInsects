@@ -217,6 +217,7 @@ A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, 
 Once it is compared with the graph from the original article, it is possible to notice several differences: 
 
 ![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ± SE are shown for each variable, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.A.png){#fig-plant-origin width="70%" fig-align="center"}
+#https://cran.r-project.org/web/packages/cowplot/vignettes/introduction.html to put images together with our graphs https://quarto.org/docs/authoring/figures.htmlor if we download them
 
 
 The second analysis used the `Pollen_Plot` dataset, following the same procedure to calculate the mean floral density and SE for each plant-origin group. The same negative binomial GLMM structure was applied, with origin, irrigation and their interaction as fixed effects, and site, plot nested within site, and year as random effects.
