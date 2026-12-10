@@ -38,11 +38,25 @@ knitr:
     dpi: 100
 
 ---
-#We want the text justified
 <style>
+
+/* Justify text */
 p, li, blockquote {
   text-align: justify;
 }
+
+/* Customize Table of Contents */
+#TOC a {
+  color: black;
+  text-decoration: none;
+}
+
+/* Remove underline and blue color from links */
+#TOC a:hover {
+  color: black;
+  text-decoration: none;
+}
+
 </style>
 
 Article: Silva JJ, Kim T, Begcy K, Martini X, Knox G, Mallinger RE. 2026. Plant origin and irrigation influence floral resource value and pollinator attraction to ornamental plants. PeerJ 14:e20906 https://doi.org/10.7717/peerj.20906
@@ -192,7 +206,7 @@ A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, 
 
 Once it is compared with the graph from the original article, it is possible to notice several differences: 
 
-![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ±  SE are shown for each variable, with **** indicating very strong evidence of an effect ( p<0.001).](Original_Figures\Fig2.A.png){#fig: width="30%"}
+![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ± SE are shown for each variable, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.A.png){#fig-plant-origin width="80%" fig-align="center"}
 
 
 The second analysis used the `Pollen_Plot` dataset, following the same procedure to calculate the mean floral density and SE for each plant-origin group. The same negative binomial GLMM structure was applied, with origin, irrigation and their interaction as fixed effects, and site, plot nested within site, and year as random effects.
@@ -327,7 +341,7 @@ layout_final
 ```
  
 
-![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ±  SE are shown for each variable, with **** indicating very strong evidence of an effect ( p<0.001).](Original_Figures\Fig2.A.png){#fig: width="30%"}
+![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ±  SE are shown for each variable, with **** indicating very strong evidence of an effect ( p<0.001).](Original_Figures\Fig2.A.png){#fig: width="80%"}
 
 **Overall comparison and dataset selection**
 
@@ -459,7 +473,7 @@ print(ad7)
 ```
 This is our graph of the effect of plant origin on floral display per plot (average size of floral unit × number of individual floral units per plot, mm²). Means ± SE are shown, with the stars following the scale of the article.
 
-![Effect of plant origin on floral display per plot (Fig. 2B of the article). Means ± SE are shown, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.B.png){width="30%"}
+![Effect of plant origin on floral display per plot (Fig. 2B of the article). Means ± SE are shown, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.B.png){width="80%"}
 
 **Comparison with the article:**
 
@@ -598,7 +612,7 @@ print(ad9)
 
 This is our graph of the effect of plant origin on pollen quantity per plot (average number of pollen grains per flower × flower density per plot). Means ± SE are shown, with the stars following the scale of the article.
 
-![Effect of plant origin on pollen quantity per plot (Fig. 2C of the article). Means ± SE are shown, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.C.png){width="30%"}
+![Effect of plant origin on pollen quantity per plot (Fig. 2C of the article). Means ± SE are shown, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.C.png){width="80%"}
 
 **Comparison with the article:**
 
@@ -722,7 +736,7 @@ print(ad5)
 ```
 This is our graph of the effect of irrigation treatment on nectar volume per plot (average nectar volume per flower × flower density per plot). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).
 
-![Effect of irrigation treatment on nectar volume per plot (Fig. 2D of the article). Means ± SE are shown, with * indicating weak evidence of an effect (0.05 ≤ p < 0.1).](Original_Figures/Fig2.D.png){width="30%"}
+![Effect of irrigation treatment on nectar volume per plot (Fig. 2D of the article). Means ± SE are shown, with * indicating weak evidence of an effect (0.05 ≤ p < 0.1).](Original_Figures/Fig2.D.png){width="80%"}
 
 **Comparison with the article:**
 
@@ -846,7 +860,7 @@ print(p_pollen_irr)
 
 This is our graph of the effect of irrigation treatment on pollen quantity per plot. Means ± SE are shown, with the stars following the scale of the article.
 
-![Effect of irrigation treatment on pollen quantity per plot (Fig. 2E of the article). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).](Original_Figures/Fig2.E.png){width="30%"}
+![Effect of irrigation treatment on pollen quantity per plot (Fig. 2E of the article). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).](Original_Figures/Fig2.E.png){width="80%"}
 
 **Comparison with the article:**
 
@@ -930,14 +944,14 @@ print(d8)
 
 This is our graph of the effect of irrigation treatment on the standardized protein amount in pollen. Means ± SE are shown, with the stars following the scale of the article (** moderate evidence, 0.01 ≤ p < 0.05).
 
-![Effect of irrigation treatment on the standardized protein amount in pollen (Fig. 2F of the article). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).](Original_Figures/Fig2.F.png){width="30%"}
+![Effect of irrigation treatment on the standardized protein amount in pollen (Fig. 2F of the article). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).](Original_Figures/Fig2.F.png){width="80%"}
 
 **Comparison with the article:**
 
 - the article found moderate evidence that irrigation affected the protein content of pollen (F = 4.42, p = 0.04, ** ). We found [the same result: F =4.4771 …, p =0.03645, **]. Fully irrigated plants had a higher protein content than partially irrigated plants.
 
 
-##Influence of plant origin and irrigation on pollinator visitation rates
+## Influence of plant origin and irrigation on pollinator visitation rates
 
 ### Effects of plant origin pollinator visits, richness of pollinators and diversity
 
@@ -945,7 +959,7 @@ In the article, pollinator visits were recorded once per month over two years at
 
 Figure 3 compares native and non-native plants in terms of three overall pollinator responses: (A) total pollinator visits, (B) pollinator species richness, and (C) Shannon diversity. The article found that native plants received more visits and attracted a greater diversity of pollinators than non-native plants.
 
-![Effects of plant origin on (A) number of pollinator visits per plot observed per sampling day, (B) richness of pollinators per plot per sampling day, and (B) diversity (Shannon diversity index) of pollinators per plot per sampling day.](Original_Figures\Fig3_AC.png){#fig: width="30%"}
+![Effects of plant origin on (A) number of pollinator visits per plot observed per sampling day, (B) richness of pollinators per plot per sampling day, and (B) diversity (Shannon diversity index) of pollinators per plot per sampling day.](Original_Figures\Fig3_AC.png){#fig: width="80%"}
 
 In our data, the pollinator observations are stored in the object `Flowers`, with one column for each of the eight pollinator groups. However, these columns contain the number of visits per group, not the abundance of individual pollinator species. Therefore, we can calculate total visits and group-level diversity, but we cannot reproduce the species richness and Shannon diversity values of the article exactly.
 
@@ -1135,9 +1149,7 @@ m_shannon$sdr$pdHess
 aov_visits   <- car::Anova(m_visits)
 aov_richness <- car::Anova(m_richness)
 aov_shannon  <- car::Anova(m_shannon)
-```
 
-```{r}
 aov_visits
 aov_richness
 aov_shannon
@@ -1145,7 +1157,7 @@ aov_shannon
 
 For Figure 3, we are interested in the effect of Origin, so we extracted the Origin row from each ANOVA table. The following code converts the p-values into significance stars using the article's scale.
 
-```{r}
+```{r, results='hide'}
 # Function to convert p-values into significance stars
 get_stars <- function(p) {
   star <- ""
@@ -1301,7 +1313,7 @@ print(fig3)
 This is our combined figure showing the effects of plant origin on total pollinator visits, pollinator-group richness and pollinator-group Shannon diversity. Means ± SE are shown, with the significance stars following the scale of the article.
 
 
-![Effects of plant origin on (A) number of pollinator visits per plot observed per sampling day, (B) richness of pollinators per plot per sampling day, and (B) diversity (Shannon diversity index) of pollinators per plot per sampling day.](Original_Figures\Fig3_AC.png){#fig: width="30%"}
+![Effects of plant origin on (A) number of pollinator visits per plot observed per sampling day, (B) richness of pollinators per plot per sampling day, and (B) diversity (Shannon diversity index) of pollinators per plot per sampling day.](Original_Figures\Fig3_AC.png){#fig: width="80%"}
 
 
 **Comparison with the article:**
@@ -1474,7 +1486,7 @@ for (k in 1:8) {
 ```
 
 
-```{r}
+```{r, results='hide'}
 # Results of the article (text of the Results section)
 star_table$Article_Chisq <- c(0.06, 9.76, 11.75, 11.70, 19.57, 33.30, 0.07, 15.06)
 star_table$Article_star  <- c("", "***", "****", "****", "****", "****", "", "****")
@@ -1705,6 +1717,8 @@ This is our graph of the effects of irrigation treatment on the number of visits
 
 # Conclusions
 
+## Our analysis
+
 Overall, our analysis supports the idea that both plant origin and irrigation influence floral resource availability and pollinator attraction, although their effects differ depending on the variable considered.
 
 Regarding plant origin, native plants generally produced greater floral resources than non-native plants. We found higher flower density, larger floral displays and greater pollen quantities per plot in native plants. These results are consistent with the findings of the original study and support our first hypothesis.
@@ -1714,6 +1728,8 @@ Regarding irrigation, fully irrigated plants generally provided greater floral r
 Pollinator responses also varied depending on the group considered. Several groups, including other bees, wasps, flies and other insects, showed greater visitation rates on native plants, whereas bumble bees showed a preference for non-native plants. Honey bees and butterflies and moths showed no clear preference for plant origin. These differences highlight that pollinator attraction is not uniform across groups and that different insects may respond differently to plant characteristics.
 
 Similarly, irrigation had a more limited effect on pollinator visitation than on floral resource production. Butterflies and moths and other insects showed higher visitation rates under full irrigation, while most other pollinator groups showed no clear response.
+
+## Compared with the article
 
 Finally, comparing our results with the original article showed that several statistical findings could be successfully reproduced, particularly those related to floral resources. However, some differences were observed in the statistical results for individual pollinator groups, especially carpenter bees and wasps. These discrepancies highlight the importance of model selection, convergence and data structure when reproducing statistical analyses.
 
