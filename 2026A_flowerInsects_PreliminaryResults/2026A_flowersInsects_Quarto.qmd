@@ -1,0 +1,1731 @@
+---
+title: "Revision of the article: Plant origin and irrigation influence floral resource value and pollinator attraction to ornamental plants."
+subtitle: 2026A_flowerInsects
+autor: "Ana Vilaplana (vilapl-ana), Shabrin Jahan Shaili (Shabrin-Jahan) and Md.Asif Ibne Habib (asifih79-hue)"
+
+title-block-banner: true
+date: last-modified
+date-format: iso
+lang: en-US
+language:
+  title-block-published: "Last modified"
+
+echo: true #we keep it with true because we want the chunks of code to show in our assignment
+code-fold: true #Folds the code
+
+format:
+  html:
+    toc: true #Table Of Contents
+    toc-location: body
+    toc-depth: 3
+    toc-title: Table of contents
+    number-sections: true #Numbers each section
+    embed-resources: true #idk what this does
+
+execute:
+  echo: true
+  code-fold: true
+  message: false
+  warning: false
+
+knitr:
+  opts_chunk:
+    fig.path: Figures
+    results: markup
+    dev: png
+    dev.args:
+      type: cairo
+    dpi: 100
+
+---
+#We want the text justified
+<style>
+p, li, blockquote {
+  text-align: justify;
+}
+</style>
+
+Article: Silva JJ, Kim T, Begcy K, Martini X, Knox G, Mallinger RE. 2026. Plant origin and irrigation influence floral resource value and pollinator attraction to ornamental plants. PeerJ 14:e20906 https://doi.org/10.7717/peerj.20906
+
+```{r , results='hide'}
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(knitr)
+library(multcompView)
+library(broom)
+library(ggsignif)
+library(ggpubr)
+library(glmmTMB)
+library(patchwork)
+library(cowplot)
+library(here)
+library(car)
+library(ggh4x)
+library(scales)
+
+```
+
+
+# Introduction
+
+Pollinators play an essential role in ecosystem functioning and plant reproduction. However, their populations are increasingly affected by habitat loss and environmental changes, making the availability of floral resources an important factor in supporting pollinator communities. Ornamental plants used in gardens and urban landscapes may provide valuable sources of nectar and pollen, but their contribution can depend on plant characteristics and growing conditions.
+
+One important factor is plant origin. Native plants may have ecological advantages because they have evolved within local ecosystems, although non-native ornamental plants can also provide floral resources and attract a variety of pollinators. In addition, irrigation can influence plant growth, flower production and the quantity of nectar and pollen available to insects.
+
+The study by Silva et al. (2026), Plant origin and irrigation influence floral resource value and pollinator attraction to ornamental plants, investigates these relationships by comparing native and non-native ornamental plants under different irrigation treatments. It examines floral density, floral display, pollen and nectar resources, as well as pollinator visitation.
+
+In this project, we use the data provided with the original study to reproduce and examine some of its statistical analyses using R. By comparing our results with those reported in the article, we aim to understand how plant origin and irrigation influence floral resources and pollinator attraction, while also evaluating whether the original statistical findings can be reproduced.
+
+# Objectives and hypotheses
+
+The main objective of this project is to investigate the effects of plant origin (native vs. non-native) and irrigation treatment (full vs. partial) on floral resource availability and pollinator attraction, using the data from Silva et al. (2026).
+
+The specific objectives are:
+
+- To evaluate whether plant origin influences floral density and floral display per plot.
+
+- To investigate whether plant origin and irrigation affect pollen quantity, nectar production and pollen protein content.
+
+- To analyse whether plant origin influences the visitation rates of different pollinator groups.
+
+- To examine whether irrigation treatment affects pollinator visitation rates.
+
+- To reproduce the statistical analyses presented in the original article and compare our results with the published findings.
+
+Based on the original study, we propose the following hypotheses:
+
+* H1 – Plant origin: Native plants are expected to provide greater floral resources per plot, particularly in terms of flower density and total floral display, than non-native plants.
+
+* H2 – Irrigation: Fully irrigated plants are expected to provide greater floral resources, including nectar and pollen, than partially irrigated plants.
+
+* H3 – Pollinator attraction: Pollinator visitation rates are expected to differ between native and non-native plants, although the response may vary among pollinator groups.
+
+* H4 – Irrigation and pollinator visitation: Fully irrigated plants may attract more pollinator visits due to their potentially greater availability of floral resources.
+
+* H5 – Interaction between origin and irrigation: The effects of irrigation may differ depending on plant origin, meaning that native and non-native plants may respond differently to irrigation treatments.
+
+Finally, we expect our statistical analyses to produce results broadly consistent with those reported in the original article, although some differences may arise from model fitting, data structure or statistical assumptions.
+
+# Methods, Results and Discussion
+
+## Effects of origin and irrigation on floral density and display
+
+### Floral density per plot (number of individual floral units per plot)
+
+The available dataset contains three data sources with a `Flower_density` variable: `Pollen_Flower`, `Pollen_Plot` and `Pollen_Protein`. Since the article describes floral density as the estimated number of flowers per plant multiplied by the number of plants per plot, we examined all three datasets to determine which one provided results most consistent with the original analysis.
+
+```{r , results='hide'}
+load("Data/Flowers.Rdata")
+
+#Flower density per plot vs. Origin of plants (native, origin)
+Pollen_Flower$Flower_density 
+Pollen_Flower$Origin
+#In the article it says: To get flower density per plot, we multiplied the estimated number of flowers per plant by the number of plants per plot (2 or 3).
+#Is this the value we already have? Let's see other data sources:
+Pollen_Plot$Flower_density
+Pollen_Plot$Origin
+
+Pollen_Protein$Flower_density
+Pollen_Protein$Origin
+```
+
+The first analysis used the `Pollen_Flower` dataset. The mean floral density and standard error (SE) were calculated for native and non-native plants. A negative binomial GLMM was fitted, including plant origin, irrigation treatment and their interaction as fixed effects, and site, plot nested within site, and year as random effects.
+
+```{r , results='hide'}
+#For Pollen_Flower group of data:
+
+#First, we make the data base with what we want to work: 
+x <- Pollen_Flower$Flower_density 
+for (i in 1:2) Origin <- c(x,Pollen_Flower$Flower_density)
+x2 <- character()
+for (i in Pollen_Flower$Origin) x2 <- c(x2,i)
+
+d02 <- data.frame (Origin = x2,Flower.density = x)
+d02$Origin <- as.factor(d02$Origin)
+
+d03 <- d02 |> 
+  group_by(Origin) |> 
+  summarise(Flower.density = mean(Flower.density), 
+            SE = sd(Flower.density))
+
+for (i in 1:2) {
+  ss <- Pollen_Flower$Flower_density[Pollen_Flower$Origin == d03$Origin[i]]
+  d03$Flower.density[i] <- mean(ss)
+  d03$SE[i] <- sd(ss)/sqrt(length(ss))
+}
+#We need to do the stadistics and check th p-value, we will need that information for the graph!
+(m1 <- glmmTMB(Flower_density ~ Origin + Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+               family=nbinom2, data=Pollen_Flower))
+summary(m1) #This one is the important and from where we will get the p-values
+predict(m1)
+```
+
+
+```{r , results='hide'}
+#Let's make the graph for Pollen_Flower:
+ad03 <- ggplot(d03, aes(x = Origin, y = Flower.density, fill = Origin)) +
+  geom_col(width = 0.5) +
+  geom_errorbar( aes(x=Origin, ymin=Flower.density-SE, 
+                     ymax=Flower.density+SE), width = 0.1) +
+  annotate("text",
+           x=1.5,y=800,label = "***", #Change this according to previous results
+           
+           size = 6
+  ) +
+  ylab("Flower density per plot") +
+  xlab("Origin of plants") +
+  ggtitle("Flower_Plot")+
+  scale_fill_viridis_d(option = "E") +
+  theme_bw() +
+  theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
+
+print(ad03)
+```
+The results showed a significant effect of plant origin on floral density per plot (p = 1.31 × 10⁻⁶), indicating strong evidence that native and non-native plants differed in the number of floral units produced. The graph displays the mean floral density for each origin group, with error bars representing ± SE.
+
+
+| **Distribution / model type** | **Fixed effects**                     | **Random effects**          |
+|-------------------------------|---------------------------------------|------------------------------|
+| Negative binomial GLMM        | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+
+A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, Origin × Irrigation and random effects (1 | Site/Plot) + (1 | Year). 
+
+
+Once it is compared with the graph from the original article, it is possible to notice several differences: 
+
+![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ±  SE are shown for each variable, with **** indicating very strong evidence of an effect ( p<0.001).](Original_Figures\Fig2.A.png){#fig: width="30%"}
+
+
+The second analysis used the `Pollen_Plot` dataset, following the same procedure to calculate the mean floral density and SE for each plant-origin group. The same negative binomial GLMM structure was applied, with origin, irrigation and their interaction as fixed effects, and site, plot nested within site, and year as random effects.
+
+```{r , results='hide'}
+#For Pollen_Plot group of data:
+
+#First, we make the data base with what we want to work: 
+x <- Pollen_Plot$Flower_density 
+for (i in 1:2) Origin <- c(x,Pollen_Plot$Flower_density)
+x2 <- character()
+for (i in Pollen_Plot$Origin) x2 <- c(x2,i)
+
+d12 <- data.frame (Origin = x2,Flower.density = x)
+d12$Origin <- as.factor(d12$Origin)
+
+d13 <- d12 |> 
+  group_by(Origin) |> 
+  summarise(Flower.density = mean(Flower.density), 
+            SE = sd(Flower.density))
+
+for (i in 1:2) {
+  ss <- Pollen_Plot$Flower_density[Pollen_Plot$Origin == d13$Origin[i]]
+  d13$Flower.density[i] <- mean(ss)
+  d13$SE[i] <- sd(ss)/sqrt(length(ss))
+}
+#We need to do the stadistics and check th p-value, we will need that information for the graph!
+(m2 <- glmmTMB(Flower_density ~ Origin + Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+               family=nbinom2, data=Pollen_Plot))
+summary(m2) #This one is the important and from where we will get the p-values
+predict(m2)
+```
+
+
+```{r , results='hide'}
+#Let's make the graph:
+ad13 <- ggplot(d13, aes(x = Origin, y = Flower.density, fill = Origin)) +
+  geom_col(width = 0.5) +
+  geom_errorbar( aes(x=Origin, ymin=Flower.density-SE, 
+                     ymax=Flower.density+SE), width = 0.1) +
+  annotate("text",
+           x=1.5,y=600,label = "***", #Change this according to previous results
+           
+           size = 6
+  ) +
+  ylab("Flower density per plot") +
+  xlab("Origin of plants") +
+  ggtitle("Pollen_Plot")+
+  scale_fill_viridis_d(option = "E") +
+  theme_bw() +
+  theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
+
+print(ad13)
+```
+
+The analysis also showed a significant effect of plant origin on floral density (p = 3.3 × 10⁻⁵), providing strong evidence of a difference between native and non-native plants. However, the resulting graph still differed from the original figure.
+
+A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, Origin × Irrigation and random effects (1 | Site/Plot) + (1 | Year). The p-value was seen as *** indicating strong evidence of an effect (p= 3.3e-05).
+
+
+Finally, we examined the `Pollen_Protein` dataset. The mean floral density and SE were calculated for each origin group, and a negative binomial GLMM was fitted with plant origin, irrigation and their interaction as fixed effects.
+
+```{r , results='hide'}
+#For Pollen_Protein group of data:
+
+#First, we make the data base with what we want to work: 
+x <- Pollen_Protein$Flower_density 
+for (i in 1:2) Origin <- c(x,Pollen_Protein$Flower_density)
+x2 <- character()
+for (i in Pollen_Protein$Origin) x2 <- c(x2,i)
+
+d22 <- data.frame (Origin = x2,Flower.density = x)
+d22$Origin <- as.factor(d22$Origin)
+
+d23 <- d22 |> 
+  group_by(Origin) |> 
+  summarise(Flower.density = mean(Flower.density), 
+            SE = sd(Flower.density))
+
+for (i in 1:2) {
+  ss <- Pollen_Protein$Flower_density[Pollen_Protein$Origin == d23$Origin[i]]
+  d23$Flower.density[i] <- mean(ss)
+  d23$SE[i] <- sd(ss)/sqrt(length(ss))
+}
+
+#We need to do the stadistics and check th p-value, we will need that information for the graph!
+(m3 <- glmmTMB(Flower_density ~ Origin + Origin * Irrigation, #here object Year and Site was not founded
+               family=nbinom2, data=Pollen_Protein))
+summary(m3) #This one is the important and from where we will get the p-values
+predict(m3)
+```
+
+```{r , results='hide'}
+#Let's make the graph:
+ad23 <- ggplot(d23, aes(x = Origin, y = Flower.density, fill = Origin)) +
+  geom_col(width = 0.5) +
+  geom_errorbar( aes(x=Origin, ymin=Flower.density-SE, 
+                     ymax=Flower.density+SE), width = 0.1) +
+  annotate("text",
+           x=1.5,y=600,label = "*", #Change this according to previous results
+           
+           size = 6
+  ) +
+  ylab("Flower density per plot") +
+  xlab("Origin of plants") +
+  ggtitle("Pollen_Protein")+
+  scale_fill_viridis_d(option = "E") +
+  theme_bw() +
+  theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
+
+print(ad23)
+```
+
+This is the graph from the data set of `Pollen_Protein`. It showcases the previously commented effect on  floral density per plot. 
+
+In this case, the model did not include the random effects used in the previous analyses, since the corresponding grouping variables were not available in this data source. The results showed a significant effect of plant origin (p = 0.0262), indicating evidence of a difference between native and non-native plants. However, the evidence was weaker than in the other two analyses.
+
+Now, if we are able to compare them with the graph from the article: 
+
+```{r}
+layout <- ad03 + ad13
+
+#fig2a <- ("Original_Figures\Fig2.A.png")
+
+layout_final <- (ad03 + ad13)
+
+layout_final
+
+#Another idea is to export these graphs as an image, and then add them together just like the ones in the article
+
+
+```
+ 
+
+![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ±  SE are shown for each variable, with **** indicating very strong evidence of an effect ( p<0.001).](Original_Figures\Fig2.A.png){#fig: width="30%"}
+
+**Overall comparison and dataset selection**
+
+The three datasets all showed evidence of an effect of plant origin on floral density, but the strength of the evidence and the model structures differed. The `Pollen_Flower` and `Pollen_Plot` datasets produced very similar statistical conclusions (p < 0.001) and allowed us to include the random effects used in the article. In contrast, the `Pollen_Protein` dataset produced weaker evidence (p = 0.0262) and did not allow the same random-effects structure to be fitted.
+
+However, neither of the first two datasets reproduced the original graph exactly. Based on the available information, it is therefore not possible to identify with certainty which dataset was used for Fig. 2A in the article. The `Pollen_Protein` dataset appears less suitable for this purpose, while `Pollen_Flower` and `Pollen_Plot` remain the more comparable alternatives.
+
+### Floral display per plot (average size of floral unit * number of individual floral units per plot, mm2)
+In the article, the floral display of each plot was measured on 10 randomly chosen floral units. For flower heads (Asteraceae) and radiate flowers, the area of a floral unit was calculated as a circle (A = πr²). For the two-lipped flowers of the Lamiaceae, the length of the lower lip was multiplied by the length of the upper tube of the corolla. Flower size was measured 2–4 times per year during the bloom period of each species. The floral display per plot was then calculated as the mean area of a floral unit per plot and year, multiplied by the number of flowers counted in the plot.
+
+In the data set, these values are in the object `Flowers`, column `Display` (mm²). This data set has 640 rows: 2 years × 2 sites × 8 rows (beds) × 20 plots.
+
+```{r , results='hide'}
+load("Data/Flowers.Rdata")
+
+#Flower density per plot vs. Origin of plants (native, origin)
+Flowers$Display
+Flowers$Origin
+
+# Factors for the model (grouping variables must be factors)
+Flowers$Origin     <- as.factor(Flowers$Origin)       # Native, Nonnative
+Flowers$Irrigation <- as.factor(Flowers$Irrigation)   # Full, Partial
+Flowers$Site       <- as.factor(Flowers$Site)
+Flowers$Plot       <- as.factor(Flowers$Plot)
+Flowers$Year       <- as.factor(Flowers$Year)
+```
+
+First, we made a data frame with floral display and origin, and calculated the mean and the standard error (SE) for native and non-native plants. These are the bars of the figure. We also checked how many plots had a floral display of 0 (no flowers), because this affects the choice of the model.
+
+```{r , results='hide'}
+# Make the data frame
+d6 <- data.frame(
+  Display = Flowers$Display,
+  Origin  = Flowers$Origin
+)
+
+# Remove missing values
+d6 <- d6[!is.na(d6$Display) & !is.na(d6$Origin), ]
+
+# Share of plots with display = 0 (no flowers)
+mean(d6$Display == 0)
+
+# See which origin groups we have
+levels(d6$Origin)
+
+# A quick boxplot to see the data
+plot(Display ~ Origin, data = d6)
+
+# Mean and SE for each origin
+d7 <- data.frame(Origin = levels(d6$Origin),
+                 Display = NA,
+                 SE = NA)
+
+for (i in 1:2) {
+  ss <- d6$Display[d6$Origin == d7$Origin[i]]   # values of this group
+  ss <- ss[!is.na(ss)]                          # remove missing values
+  d7$Display[i] <- mean(ss)                     # mean
+  d7$SE[i] <- sd(ss) / sqrt(length(ss))         # standard error
+}
+d7
+
+# How many times larger is the display of native plants?
+d7$Display[d7$Origin == "Native"] / d7$Display[d7$Origin == "Nonnative"]
+```
+About 22% of the plots had a floral display of 0. The values that are not 0 range from small to several hundred thousand mm², so the data are continuous, very skewed and have many zeros.
+
+To test the effects, we used the same model as the article (Supplemental Table S2):
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Floral display per plot per sampling day | GLMM: Tweedie | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+
+A Tweedie distribution fits this kind of data: it is made for positive, skewed values that can also be exactly 0. The random effects take into account that the same plots were sampled repeatedly (plot nested in site) and the variation between the two years. The significance of the fixed effects was tested with an ANOVA (Wald chi-square test, `car` package), as in the article. To show the results, we used the same star scale as the article: **** very strong evidence (p < 0.001), *** strong (0.001 ≤ p < 0.01), ** moderate (0.01 ≤ p < 0.05) and * weak evidence (0.05 ≤ p < 0.1)
+
+
+
+```{r , results='hide'}
+# The statistics: the model of the article
+m_display <- glmmTMB(Display ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                     family = tweedie(link = "log"), data = Flowers)
+summary(m_display)
+
+m_display$sdr$pdHess        # TRUE = model fitted well
+
+# ANOVA (chi-square), as in the article
+aov_display <- Anova(m_display)
+aov_display
+
+# Star with the ARTICLE's scale
+#   **** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1, nothing if p >= 0.1
+p_origin <- aov_display["Origin", "Pr(>Chisq)"]
+star_origin <- ""
+if (p_origin < 0.1)   star_origin <- "*"
+if (p_origin < 0.05)  star_origin <- "**"
+if (p_origin < 0.01)  star_origin <- "***"
+if (p_origin < 0.001) star_origin <- "****"
+star_origin
+
+comparison_display <- data.frame(
+  Effect        = c("Origin", "Irrigation", "Origin x Irrigation"),
+  Our_Chisq     = round(aov_display$Chisq, 2),
+  Our_p         = signif(aov_display$`Pr(>Chisq)`, 2),
+  Article_Chisq = c(35.36, 1.00, 0.00),
+  Article_p     = c("<0.001", "0.32", "0.97")
+)
+kable(comparison_display,
+      col.names = c("Effect", "Our χ²", "Our p-value", "Article χ²", "Article p-value"))
+
+```
+
+```{r , results='hide'}
+# Bar plot with SE error bars (like Fig. 2B)
+ad7 <- ggplot(d7, aes(x = Origin, y = Display, fill = Origin)) +
+  geom_col(width = 0.5) +
+  geom_errorbar(aes(ymin = Display - SE,
+                    ymax = Display + SE), width = 0.1) +
+  # star from the model, just above the highest error bar
+  annotate("text", x = 1.5, y = max(d7$Display + d7$SE) * 1.08,
+           label = star_origin, size = 6) +
+  ylab(expression("Floral display per plot (mm"^2*")")) +
+  xlab("Origin of plants") +
+  scale_y_continuous(labels = scales::comma) +
+  scale_fill_viridis_d(option = "E") +
+  theme_bw() +
+  theme(legend.position = "none")
+
+print(ad7)
+
+```
+This is our graph of the effect of plant origin on floral display per plot (average size of floral unit × number of individual floral units per plot, mm²). Means ± SE are shown, with the stars following the scale of the article.
+
+![Effect of plant origin on floral display per plot (Fig. 2B of the article). Means ± SE are shown, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.B.png){width="30%"}
+
+**Comparison with the article:**
+
+- **Origin:** the article found very strong evidence that plant origin affected floral display (χ² = 35.36, p < 0.001, ****). In our analysis, χ² = [35.37] and p = [<0.001], so we found the same result. In both analyses, native plants had a larger floral display than non-native plants.
+
+- **Why native plants have a larger display:** floral display is the size of one floral unit multiplied by the number of floral units. Native plants produced more flowers per plot (Fig. 2A), so their display is larger even if their flowers are not bigger.
+
+### Pollen quantity per plot (average number of pollen grains per flower * flower density per plot)
+
+In the article, pollen was counted at the Northcentral site during peak bloom. Five pre-dehiscent flowers per plot were collected, and three of them were used to count pollen grains with a hemocytometer (four aliquots per flower). The number of pollen grains per plot per sampling date was then calculated by multiplying the average number of pollen grains per flower by the flower density per plot. For the North site, where pollen was not counted, the authors used the average number of pollen grains per flower of each species and irrigation treatment from Northcentral. The two *Ilex* species (*I. glabra* and *I. cornuta*) were excluded, because the cultivars planted had only female flowers and produce no pollen.
+
+In the data set, these values are in the object `Pollen_Plot` (supplemental file `pollenperplot.csv`, column `Pollen_per_plot`). This data set has 280 plots, from both sites but **only from the second year** (Year = 2). The *Ilex glabra* plots are still in the data, so we removed them as the article did.
+
+```{r , results='hide'}
+load("Data/Flowers.Rdata")
+library(car)   # Anova() = chi-square test, as in the article
+
+# Look at the data
+str(Pollen_Plot)
+table(Pollen_Plot$Year)          # only year 2 -> Year cannot be a random effect
+table(Pollen_Plot$Site)
+
+# Remove Ilex (no pollen, excluded in the article)
+Pollen_Plot <- Pollen_Plot[Pollen_Plot$Genera != "Ilex", ]
+
+Pollen_Plot$Pollen <- Pollen_Plot$Pollen_per_plot   # simple name
+summary(Pollen_Plot$Pollen)
+
+# Factors for the model (grouping variables must be factors)
+Pollen_Plot$Origin     <- as.factor(Pollen_Plot$Origin)       # Native, Nonnative
+Pollen_Plot$Irrigation <- as.factor(Pollen_Plot$Irrigation)   # Full, Partial
+Pollen_Plot$Site       <- as.factor(Pollen_Plot$Site)
+Pollen_Plot$Plot       <- as.factor(Pollen_Plot$Plot)
+Pollen_Plot$Year       <- as.factor(Pollen_Plot$Year)   # only one level (year 2)
+```
+
+We made a data frame with pollen quantity and origin, and calculated the mean and the standard error (SE) for native and non-native plants. These are the bars of the figure.
+
+```{r , results='hide'}
+# Make the data frame
+d8 <- data.frame(
+  Pollen = Pollen_Plot$Pollen,
+  Origin = Pollen_Plot$Origin
+)
+
+# Remove missing values
+d8 <- d8[!is.na(d8$Pollen) & !is.na(d8$Origin), ]
+
+# Share of plots with 0 pollen (no flowers)
+mean(d8$Pollen == 0)
+
+# See which origin groups we have
+levels(d8$Origin)
+
+# A quick boxplot to see the data
+plot(Pollen ~ Origin, data = d8)
+
+# Mean and SE for each origin
+d9 <- data.frame(Origin = levels(d8$Origin),
+                 Pollen = NA,
+                 SE = NA)
+
+for (i in 1:2) {
+  ss <- d8$Pollen[d8$Origin == d9$Origin[i]]   # values of this group
+  ss <- ss[!is.na(ss)]                         # remove missing values
+  d9$Pollen[i] <- mean(ss)                     # mean
+  d9$SE[i] <- sd(ss) / sqrt(length(ss))        # standard error
+}
+d9
+
+# How many times more pollen do native plants have?
+d9$Pollen[d9$Origin == "Native"] / d9$Pollen[d9$Origin == "Nonnative"]
+```
+
+To test the effects, we used the same model as the article (Supplemental Table S2):
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Total pollen quantity per plot per sampling day | GLMM: Negative binomial | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) in Table S2; (1 \| Site/Plot) in the text |
+
+A negative binomial distribution was used because pollen quantity is a count (number of pollen grains) with a much larger variance than the mean (overdispersion). Table S2 lists plot nested in site and year as random effects, but the text of the article mentions only plot nested in site. The data explain this: pollen was only counted in the second year, so `Year` has a single level and cannot be used as a random effect. We therefore used `(1 | Site/Plot)`, as in the text of the article.
+
+```{r , results='hide'}
+# The statistics: the model of the article
+# (only one year in the data -> (1 | Year) is left out, as in the text of the article)
+m_pollen <- glmmTMB(Pollen ~ Origin * Irrigation + (1 | Site/Plot),
+                    family = nbinom2, data = Pollen_Plot)
+summary(m_pollen)
+
+m_pollen$sdr$pdHess        # TRUE = model fitted well
+
+# ANOVA (chi-square), as in the article
+aov_pollen <- Anova(m_pollen)
+aov_pollen
+
+# Star with the ARTICLE's scale
+#   **** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1, nothing if p >= 0.1
+p_origin_pollen <- aov_pollen["Origin", "Pr(>Chisq)"]
+star_pollen <- ""
+if (p_origin_pollen < 0.1)   star_pollen <- "*"
+if (p_origin_pollen < 0.05)  star_pollen <- "**"
+if (p_origin_pollen < 0.01)  star_pollen <- "***"
+if (p_origin_pollen < 0.001) star_pollen <- "****"
+star_pollen
+```
+
+Our results compared with the results of the article (Table 1 of the article):
+
+```{r , results='hide'}
+comparison_pollen <- data.frame(
+  Effect        = c("Origin", "Irrigation", "Origin x Irrigation"),
+  Our_Chisq     = round(aov_pollen$Chisq, 2),
+  Our_p         = signif(aov_pollen$`Pr(>Chisq)`, 2),
+  Article_Chisq = c(23.84, 10.32, 0.47),
+  Article_p     = c("<0.001", "0.01", "0.49")
+)
+kable(comparison_pollen,
+      col.names = c("Effect", "Our χ²", "Our p-value", "Article χ²", "Article p-value"))
+```
+
+```{r , results='hide'}
+# Bar plot with SE error bars (like Fig. 2C)
+ad9 <- ggplot(d9, aes(x = Origin, y = Pollen, fill = Origin)) +
+  geom_col(width = 0.5) +
+  geom_errorbar(aes(ymin = Pollen - SE,
+                    ymax = Pollen + SE), width = 0.1) +
+  # star from the model, just above the highest error bar
+  annotate("text", x = 1.5, y = max(d9$Pollen + d9$SE) * 1.08,
+           label = star_pollen, size = 6) +
+  ylab("Pollen quantity per plot") +
+  xlab("Origin of plants") +
+  scale_y_continuous(labels = scales::comma) +
+  scale_fill_viridis_d(option = "E") +
+  theme_bw() +
+  theme(legend.position = "none")
+
+print(ad9)
+```
+
+This is our graph of the effect of plant origin on pollen quantity per plot (average number of pollen grains per flower × flower density per plot). Means ± SE are shown, with the stars following the scale of the article.
+
+![Effect of plant origin on pollen quantity per plot (Fig. 2C of the article). Means ± SE are shown, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.C.png){width="30%"}
+
+**Comparison with the article:**
+
+- **Origin:** the article found very strong evidence that plant origin affected pollen quantity per plot (χ² = 23.84, p < 0.001, ****). In our analysis, χ² = [15.43] and p = [8.6e-05],So our χ² value was lower than in the article, but the conclusion is the same: native plants produced more pollen per plot than non-native plants. 
+
+- **Why native plants have more pollen per plot:** pollen per plot is pollen per flower × number of flowers. The article found no difference between native and non-native plants in pollen per flower (χ² = 1.87, p = 0.17), but native plants produced many more flowers (Fig. 2A). So the difference in pollen quantity per plot comes mainly from the higher flower density of native plants.
+
+
+### Effect of irrigation treatment on nectar volume per plot (average nectar volume per flower * flower density per plot)
+ 
+In the article, nectar was measured on 5–10 bagged flowers per plot at the Northcentral site, twice during the bloom period of each species in both years. The nectar volume per plot was then calculated by multiplying the average nectar volume per flower by the flower density per plot on each sampling day. For the North site, where nectar was not measured, the authors used the average nectar volume per flower of each species and irrigation treatment from Northcentral.
+
+```{r , results='hide'}
+load("Data/Flowers.Rdata")
+Plot_Nectar$nectar_per_plot
+Plot_Nectar$Irrigation
+
+# Make the data frame 
+  d4 <- data.frame(
+    nectar_per_plot = Plot_Nectar$nectar_per_plot,
+    Irrigation      = as.factor(Plot_Nectar$Irrigation)
+  )
+
+# Remove missing values (NA would make mean/sd return NA)
+d4 <- d4[!is.na(d4$nectar_per_plot) & !is.na(d4$Irrigation), ]
+```
+
+First, we calculated the mean and the standard error (SE) of nectar volume per plot for each irrigation treatment. These are the bars of the figure.
+
+```{r , results='hide'}
+d4
+# See which irrigation groups we have
+levels(d4$Irrigation)
+
+# A quick boxplot to see the data
+plot(nectar_per_plot ~ Irrigation, data = d4)
+
+#  Calculate the mean and the standard error (SE) for each group
+# We make an empty table first, with one row for each irrigation group
+d5 <- data.frame(Irrigation = levels(d4$Irrigation),
+                 nectar_per_plot = NA,
+                 SE = NA)
+
+# Then we fill it in, one group at a time
+# (1:2 because we have 2 irrigation groups - change it if levels(d4$Irrigation) shows more)
+for (i in 1:2) {
+  ss <- d4$nectar_per_plot[d4$Irrigation == d5$Irrigation[i]]  # values of this group
+  ss <- ss[!is.na(ss)]                                         # remove missing values
+  d5$nectar_per_plot[i] <- mean(ss)                            # mean
+  d5$SE[i] <- sd(ss) / sqrt(length(ss))                        # standard error
+}
+
+# Look at the result
+d5
+```
+
+To test the effects, we used the same model as the article (Supplemental Table S2):
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Total nectar volume per plot per sampling day | GLMM: Tweedie | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+
+A Tweedie distribution was used because nectar volume is a continuous and skewed variable with many zeros (plots without flowers on a sampling day have no nectar). The random effects take into account that the same plots were sampled repeatedly over time (plot nested in site) and the variation between the two years. The significance of the fixed effects was tested with an ANOVA (Wald chi-square test, `car` package), as in the article.
+
+In a first attempt, we used a Gamma GLMM with only plot as random effect, and we had to add 0.001 to all values because the Gamma distribution does not accept zeros. However, according to Table S2 this is the article's model for nectar volume **per flower**, not per plot. Adding a small value to the many zeros also creates extreme values on the log scale, which hides the irrigation effect. Therefore, we replaced it with the Tweedie model.
+```{r , results='hide'}
+
+# The statistics: the model of the article
+# Tweedie accepts zeros (plots without flowers have 0 nectar),
+# so we do NOT add 0.001 as we did for the Gamma model before.
+# (The Gamma model with (1 | Plot) is the article's model for nectar PER FLOWER, not per plot.)
+m_nectar <- glmmTMB(nectar_per_plot ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                    family = tweedie(link = "log"), data = Plot_Nectar)
+summary(m_nectar)
+
+m_nectar$sdr$pdHess        # TRUE = model fitted well
+
+# ANOVA (chi-square), as in the article
+aov_nectar <- Anova(m_nectar)
+aov_nectar
+# Article: Origin Chisq = 0.58 (p = 0.45), Irrigation Chisq = 3.64 (p = 0.05),
+#          Origin x Irrigation Chisq = 0.01 (p = 0.94)
+
+# Our results next to the article
+comparison_nectar <- data.frame(
+  Effect        = c("Origin", "Irrigation", "Origin x Irrigation"),
+  Our_Chisq     = round(aov_nectar$Chisq, 2),
+  Our_p         = signif(aov_nectar$`Pr(>Chisq)`, 2),
+  Article_Chisq = c(0.58, 3.64, 0.01),
+  Article_p     = c(0.45, 0.05, 0.94)
+)
+comparison_nectar
+
+
+# Star with the ARTICLE's scale 
+#   **** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1, nothing if p >= 0.1
+p_irri <- aov_nectar["Irrigation", "Pr(>Chisq)"]
+star_irri <- ""
+if (p_irri < 0.1)   star_irri <- "*"
+if (p_irri < 0.05)  star_irri <- "**"
+if (p_irri < 0.01)  star_irri <- "***"
+if (p_irri < 0.001) star_irri <- "****"
+star_irri
+```
+
+
+```{r , results='hide'}
+# Bar plot with SE error bars (like Fig. 2D) 
+ad5 <- ggplot(d5, aes(x = Irrigation, y = nectar_per_plot, fill = Irrigation)) +
+  geom_col(width = 0.5) +
+  geom_errorbar(aes(ymin = nectar_per_plot - SE,
+                    ymax = nectar_per_plot + SE), width = 0.1) +
+  # star from the model, just above the highest error bar
+  annotate("text", x = 1.5, y = max(d5$nectar_per_plot + d5$SE) * 1.08,
+           label = star_irri, size = 6) +
+  ylab("Nectar volume per plot (µL)") +
+  xlab("Irrigation treatment") +
+  scale_fill_manual(values = c("Full" = "#2F668C", "Partial" = "#E0561E")) +
+  theme_bw() +
+  theme(legend.position = "none")
+
+print(ad5)
+
+```
+This is our graph of the effect of irrigation treatment on nectar volume per plot (average nectar volume per flower × flower density per plot). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).
+
+![Effect of irrigation treatment on nectar volume per plot (Fig. 2D of the article). Means ± SE are shown, with * indicating weak evidence of an effect (0.05 ≤ p < 0.1).](Original_Figures/Fig2.D.png){width="30%"}
+
+**Comparison with the article:**
+
+- **Same direction of the effect:** in both analyses, fully irrigated plots produced more nectar per plot than partially irrigated plots. In the article, full irrigation produced 1.6 times more nectar than partial irrigation.
+- **Strength of the evidence:** the article reported weak evidence for an irrigation effect (χ² = 3.64, p = 0.05, *), while we found moderate evidence (χ² = [4.56], p = [0.033], **). Both p-values are very close to 0.05. The article's p-value is rounded to 0.05, and it was probably slightly above 0.05 (weak evidence), while ours is slightly below 0.05 (moderate evidence).
+
+### Effects of irrigation on pollen quantity per plot 
+
+```{r , results='hide'}
+load("Data/Flowers.Rdata")
+
+df_pollen <- Pollen_Plot
+
+# Look at the data
+str(df_pollen)
+table(df_pollen$Year)   # only year 2
+table(df_pollen$Site)
+
+# Remove Ilex (no pollen, excluded in the article)
+df_pollen <- df_pollen[df_pollen$Genera != "Ilex", ]
+
+df_pollen$Pollen <- df_pollen$Pollen_per_plot
+summary(df_pollen$Pollen)
+
+# Factors for the model
+df_pollen$Origin     <- as.factor(df_pollen$Origin)
+df_pollen$Irrigation <- factor(df_pollen$Irrigation, levels = c("Full", "Partial"))
+df_pollen$Site       <- as.factor(df_pollen$Site)
+df_pollen$Plot       <- as.factor(df_pollen$Plot)
+```
+
+First, we calculated the mean and the standard error (SE) of pollen quantity per plot for each irrigation treatment. These are the bars of the figure. We also checked how many plots had no pollen at all.
+
+```{r , results='hide'}
+# Keep only plots with a pollen value and an irrigation treatment
+d_irr <- df_pollen %>%
+  filter(!is.na(Pollen), !is.na(Irrigation))
+
+# Share of plots with 0 pollen
+mean(d_irr$Pollen == 0)
+
+# Mean and SE per irrigation treatment
+sum_irr <- d_irr %>%
+  group_by(Irrigation) %>%
+  summarise(
+    n    = n(),
+    Mean = mean(Pollen),
+    SD   = sd(Pollen),
+    SE   = SD / sqrt(n),
+    .groups = "drop"
+  )
+sum_irr
+
+# How many times more pollen under full irrigation?
+sum_irr$Mean[sum_irr$Irrigation == "Full"] / sum_irr$Mean[sum_irr$Irrigation == "Partial"]
+```
+
+For Figure 2E, we used the **Irrigation** row of the ANOVA table instead of the Origin row.
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Total pollen quantity per plot per sampling day | GLMM: Negative binomial | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) |
+
+As explained for Figure 2C, year was not included as a random effect, because pollen was only counted in the second year.
+```{r , results='hide'}
+# The statistics: the model of the article (same model as for Fig. 2C)
+m_pollen <- glmmTMB(
+  Pollen ~ Origin * Irrigation + (1 | Site/Plot),
+  family = nbinom2,
+  data   = df_pollen
+)
+summary(m_pollen)
+m_pollen$sdr$pdHess   # TRUE = model fitted well
+
+# ANOVA (chi-square), as in the article
+aov_pollen <- Anova(m_pollen)
+aov_pollen
+
+# Star for IRRIGATION with the ARTICLE's scale
+#   **** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1, nothing if p >= 0.1
+p_irr_pollen <- aov_pollen["Irrigation", "Pr(>Chisq)"]
+star_irr <- ""
+if (p_irr_pollen < 0.1)   star_irr <- "*"
+if (p_irr_pollen < 0.05)  star_irr <- "**"
+if (p_irr_pollen < 0.01)  star_irr <- "***"
+if (p_irr_pollen < 0.001) star_irr <- "****"
+star_irr
+```
+
+Our results compared with the results of the article (Table 1 of the article):
+
+```{r}
+comparison_pollen_irr <- data.frame(
+  Effect        = c("Origin", "Irrigation", "Origin x Irrigation"),
+  Our_Chisq     = round(aov_pollen$Chisq, 2),
+  Our_p         = signif(aov_pollen$`Pr(>Chisq)`, 2),
+  Article_Chisq = c(23.84, 10.32, 0.47),
+  Article_p     = c("<0.001", "0.01", "0.49")
+)
+kable(comparison_pollen_irr,
+      col.names = c("Effect", "Our χ²", "Our p-value", "Article χ²", "Article p-value"))
+```
+
+```{r , results='hide'}
+# Bar plot with SE error bars
+p_pollen_irr <- ggplot(sum_irr, aes(x = Irrigation, y = Mean, fill = Irrigation)) +
+  geom_col(width = 0.5) +
+  geom_errorbar(aes(ymin = pmax(Mean - SE, 0), ymax = Mean + SE), width = 0.1) +
+  # star from the model, just above the highest error bar
+  annotate("text", x = 1.5, y = max(sum_irr$Mean + sum_irr$SE) * 1.08,
+           label = star_irr, size = 6) +
+  ylab("Pollen quantity per plot") +
+  xlab("Irrigation treatment") +
+  scale_fill_manual(values = c("Full" = "#2F668C", "Partial" = "#E0561E")) +
+  scale_y_continuous(labels = comma, expand = expansion(mult = c(0, 0.15))) +
+  theme_bw() +
+  theme(legend.position = "none")
+
+print(p_pollen_irr)
+```
+
+This is our graph of the effect of irrigation treatment on pollen quantity per plot. Means ± SE are shown, with the stars following the scale of the article.
+
+![Effect of irrigation treatment on pollen quantity per plot (Fig. 2E of the article). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).](Original_Figures/Fig2.E.png){width="30%"}
+
+**Comparison with the article:**
+
+- **Irrigation:** the article reported moderate evidence that irrigation affected pollen quantity per plot (χ² = 10.32, p = 0.01, ** ). We found strong evidence (χ² = 8.80, p = 0.003, ***). Both analyses show that fully irrigated plots had more pollen than partially irrigated plots.
+
+- **Size of the difference:** the article reports that fully irrigated plots had 2.1 times more pollen than partially irrigated plots, based on the estimated means of the model (Full 68,865.93 ± 21,026.96, Partial 33,306.44 ± 10,177.63 pollen grains). Our raw means were about 90,800 (full) and 37,900 (partial) pollen grains per plot, so full irrigation gave about 2.4 times more pollen. The raw means and the estimated means of the model are calculated in different ways, so the numbers are not the same, but the direction and the size of the effect are similar.
+
+- **Why irrigation affects pollen per plot:** the article found no effect of irrigation on pollen per flower (χ² = 0.63, p = 0.43). The effect only appears at the plot level, because small reductions in both the number of flowers and the pollen per flower under partial irrigation add up when they are multiplied across all flowers in a plot.
+
+### Standardized protein amount in pollen
+In the article, pollen protein was measured on floral tissue from up to five pre-dehiscent flowers per plot, collected during peak bloom at the Northcentral site only. For the Asteraceae, five florets from five flower heads were used. The samples were ground in liquid nitrogen, the proteins were extracted with a urea buffer, and the total protein concentration was measured with a Bradford assay (absorbance at 595 nm). The protein concentration was then standardized by the dry weight of the tissue, so the result is the amount of protein per milligram of flower tissue (µg/mg).
+
+In the data set, these values are in the object `Pollen_Protein` (supplemental file `pollen_protein.csv`, column `Protein_amount`). This data set has 120 plots, all from the Northcentral site. The flower tissue of each plot was pooled for processing, so there is one value per plot.
+```{r , results='hide'}
+load("Data/Flowers.Rdata")
+
+# Pollen Protein Amount vs. irrigation
+Pollen_Protein$Protein_amount
+Pollen_Protein$Irrigation
+
+```
+
+```{r , results='hide'}
+# Make the data frame
+d6 <- data.frame(
+  Pollen_Protein = Pollen_Protein$Protein_amount,
+  Irrigation      = as.factor(Pollen_Protein$Irrigation)
+)
+# See which irrigation groups we have
+levels(d6$Irrigation)
+
+# A quick boxplot to see the data
+plot(Pollen_Protein ~ Irrigation, data = d6)
+
+# Calculate the mean and the standard error (SE) for each group
+# We make an empty table first, with one row for each irrigation group
+d7 <- data.frame(Irrigation = levels(d6$Irrigation),
+                 Pollen_Protein = NA,
+                 SE = NA)# Then we fill it in, one group at a time
+# (1:2 because we have 2 irrigation groups - change it if levels(d6$Irrigation) shows more)
+for (i in 1:2) {
+  ss <- d6$Pollen_Protein[d6$Irrigation == d7$Irrigation[i]]  # values of this group
+  ss <- ss[!is.na(ss)]                                        # remove missing values
+  d7$Pollen_protein[i] <- mean(ss)                            # mean
+  d7$SE[i] <- sd(ss) / sqrt(length(ss))                       # standard error
+}
+
+# Look at the result
+d7
+```
+
+```{r , results='hide'}
+# Simple test - is protein amount different between irrigation groups?
+m2 <- lm(Pollen_Protein ~ Irrigation, data = d6)
+anova(m2)
+```
+
+To test the effects, we used the same model as the article (Supplemental Table S2):
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Standardized pollen protein per flower | LM: Normal | Origin, Irrigation, Origin × Irrigation | – |
+
+Unlike the other variables, pollen protein was analysed with a simple linear model (normal distribution) without random effects. Pollen was only collected at one site and at one time point, and the flower tissue of each plot was pooled, so there are no repeated measurements of the same plot and no site or year effects to account for. The significance of the fixed effects was tested with an ANOVA (`car` package). Because this is a linear model, the test gives **F-values** instead of χ² values, as in Table 1 of the article.
+
+
+```{r , results='hide'}
+#Make the bar plot with SE error bars
+d8 <- ggplot(d7, aes(x = Irrigation, y = Pollen_protein, fill = Irrigation)) +
+  geom_col(width = 0.6) +
+  geom_errorbar(aes(ymin = Pollen_protein- SE,
+                    ymax = Pollen_protein + SE), width = 0.2) +
+  # Write the star by hand after you look at the p-value in Step 8.
+  annotate("text", x = 1.5, y = 4,
+           label = "**", size = 5) +
+  scale_y_continuous(breaks = c(0,1,2,3,4),limits = c(0,4.4))+
+  ylab("Pollen protein amount") +
+  xlab("Irrigation") +
+  scale_fill_manual(values = c("Full" = "#2F668C", "Partial" = "#E0561E")) +
+  theme_bw() +
+  theme(legend.position = "none")
+print(d8)
+```
+
+This is our graph of the effect of irrigation treatment on the standardized protein amount in pollen. Means ± SE are shown, with the stars following the scale of the article (** moderate evidence, 0.01 ≤ p < 0.05).
+
+![Effect of irrigation treatment on the standardized protein amount in pollen (Fig. 2F of the article). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).](Original_Figures/Fig2.F.png){width="30%"}
+
+**Comparison with the article:**
+
+- the article found moderate evidence that irrigation affected the protein content of pollen (F = 4.42, p = 0.04, ** ). We found [the same result: F =4.4771 …, p =0.03645, **]. Fully irrigated plants had a higher protein content than partially irrigated plants.
+
+
+##Influence of plant origin and irrigation on pollinator visitation rates
+
+### Effects of plant origin pollinator visits, richness of pollinators and diversity
+
+In the article, pollinator visits were recorded once per month over two years at both study sites. Visitors were classified into eight groups: honey bees, bumble bees, carpenter bees, other bees, wasps, flies, butterflies and moths, and other insects.
+
+Figure 3 compares native and non-native plants in terms of three overall pollinator responses: (A) total pollinator visits, (B) pollinator species richness, and (C) Shannon diversity. The article found that native plants received more visits and attracted a greater diversity of pollinators than non-native plants.
+
+![Effects of plant origin on (A) number of pollinator visits per plot observed per sampling day, (B) richness of pollinators per plot per sampling day, and (B) diversity (Shannon diversity index) of pollinators per plot per sampling day.](Original_Figures\Fig3_AC.png){#fig: width="30%"}
+
+In our data, the pollinator observations are stored in the object `Flowers`, with one column for each of the eight pollinator groups. However, these columns contain the number of visits per group, not the abundance of individual pollinator species. Therefore, we can calculate total visits and group-level diversity, but we cannot reproduce the species richness and Shannon diversity values of the article exactly.
+
+
+```{r, results='hide'}
+load("Data/Flowers.Rdata")
+
+# Look at the data
+str(Flowers)
+
+# Pollinator groups
+insects <- c("Honeybees", "Bumblebees", "Carpenterbees", "Other.bees",
+             "Wasps", "Diptera", "Lepidoptera", "Other.insects")
+
+# Check the variables
+table(Flowers$Origin)
+table(Flowers$Irrigation)
+table(Flowers$Year)
+table(Flowers$Site)
+
+# Factors for the models
+Flowers$Origin     <- as.factor(Flowers$Origin)
+Flowers$Irrigation <- as.factor(Flowers$Irrigation)
+Flowers$Site       <- as.factor(Flowers$Site)
+Flowers$Plot       <- as.factor(Flowers$Plot)
+Flowers$Year       <- as.factor(Flowers$Year)
+```
+
+First, we calculated the total number of pollinator visits per plot and sampling date by adding the visits recorded in the eight pollinator groups. We also calculated the number of groups observed in each plot and the Shannon diversity index based on the relative number of visits to each group. These last two variables describe pollinator-group richness and diversity, not species richness and diversity.
+
+```{r, results='hide'}
+# Total number of visits across the eight pollinator groups
+Flowers$Total_visits <- rowSums(Flowers[, insects], na.rm = FALSE)
+
+# Number of pollinator groups observed in each plot
+Flowers$Group_richness <- apply(
+  Flowers[, insects],
+  1,
+  function(x) {
+    if (all(is.na(x))) return(NA)
+    sum(x > 0, na.rm = TRUE)
+  }
+)
+
+# Shannon diversity calculated from the eight pollinator groups
+shannon_index <- function(x) {
+  if (all(is.na(x))) return(NA)
+
+  x <- x[!is.na(x)]
+  x <- x[x > 0]
+
+  if (length(x) == 0) return(0)
+
+  proportions <- x / sum(x)
+  -sum(proportions * log(proportions))
+}
+
+Flowers$Group_Shannon <- apply(
+  Flowers[, insects],
+  1,
+  shannon_index
+)
+```
+
+
+```{r}
+# Look at the calculated variables
+summary(Flowers$Total_visits)
+summary(Flowers$Group_richness)
+summary(Flowers$Group_Shannon)
+```
+
+Next, we calculated the mean and standard error (SE) for native and non-native plants. These values are used to draw the bars in the figure.
+
+```{r, results='hide'}
+# Calculate means and SE for the three responses
+responses <- c("Total_visits", "Group_richness", "Group_Shannon")
+
+all_means <- data.frame()
+
+for (v in responses) {
+
+  d <- data.frame(
+    Origin = Flowers$Origin,
+    Value = Flowers[[v]]
+  )
+
+  d <- d[!is.na(d$Value), ]
+
+  s <- d %>%
+    group_by(Origin) %>%
+    summarise(
+      n = n(),
+      Mean = mean(Value),
+      SD = sd(Value),
+      SE = SD / sqrt(n),
+      .groups = "drop"
+    )
+
+  s$Response <- v
+  all_means <- rbind(all_means, s)
+}
+
+all_means
+```
+
+For the statistical analysis, we used generalized linear mixed models (GLMMs). The fixed effects were plant origin, irrigation treatment and their interaction. Site, plot nested within site, and year were included as random effects.
+
+The following table summarizes the statistical models used for the three responses. The models for group richness and group Shannon diversity are analyses of the available group-level data and should not be interpreted as exact reproductions of the species-level analyses in the article.
+
+```{r}
+model_table <- data.frame(
+  Response_variable = c(
+    "Total pollinator visits per plot per sampling date",
+    "Pollinator-group richness (number of groups observed)",
+    "Pollinator-group Shannon diversity"
+  ),
+  Distribution_model = c(
+    "GLMM: Negative binomial",
+    "GLMM: Negative binomial",
+    "GLMM: Gaussian (log-transformed response)"
+  ),
+  Fixed_effects = rep(
+    "Origin, Irrigation, Origin x Irrigation",
+    3
+  ),
+  Random_effects = rep(
+    "(1 | Site/Plot) + (1 | Year)",
+    3
+  )
+)
+
+kable(
+  model_table,
+  col.names = c(
+    "Response variable",
+    "Distribution / model type",
+    "Fixed effects",
+    "Random effects"
+  )
+)
+```
+
+We then fitted the models and extracted the chi-square tests from the ANOVA tables. The significance stars follow the scale used in the article: **** p < 0.001, *** 0.001 ≤ p < 0.01, ** 0.01 ≤ p < 0.05, and * 0.05 ≤ p < 0.1.
+
+```{r, results='hide'}
+# Model A: total pollinator visits
+m_visits <- glmmTMB(
+  Total_visits ~ Origin * Irrigation +
+    (1 | Site/Plot) + (1 | Year),
+  family = nbinom2,
+  data = Flowers
+)
+
+summary(m_visits)
+m_visits$sdr$pdHess
+
+# Model B: pollinator-group richness
+m_richness <- glmmTMB(
+  Group_richness ~ Origin * Irrigation +
+    (1 | Site/Plot) + (1 | Year),
+  family = nbinom2,
+  data = Flowers
+)
+
+summary(m_richness)
+m_richness$sdr$pdHess
+
+# Model C: pollinator-group Shannon diversity
+# The logarithm is used only for positive Shannon values
+Flowers_shannon <- Flowers[
+  !is.na(Flowers$Group_Shannon) &
+    Flowers$Group_Shannon > 0,
+]
+
+m_shannon <- glmmTMB(
+  log(Group_Shannon) ~ Origin * Irrigation +
+    (1 | Site/Plot) + (1 | Year),
+  family = gaussian,
+  data = Flowers_shannon
+)
+
+summary(m_shannon)
+m_shannon$sdr$pdHess
+
+# ANOVA tables (chi-square tests)
+aov_visits   <- car::Anova(m_visits)
+aov_richness <- car::Anova(m_richness)
+aov_shannon  <- car::Anova(m_shannon)
+```
+
+```{r}
+aov_visits
+aov_richness
+aov_shannon
+```
+
+For Figure 3, we are interested in the effect of Origin, so we extracted the Origin row from each ANOVA table. The following code converts the p-values into significance stars using the article's scale.
+
+```{r}
+# Function to convert p-values into significance stars
+get_stars <- function(p) {
+  star <- ""
+
+  if (is.na(p)) return(star)
+  if (p < 0.1)   star <- "*"
+  if (p < 0.05)  star <- "**"
+  if (p < 0.01)  star <- "***"
+  if (p < 0.001) star <- "****"
+
+  star
+}
+
+# Extract the Origin results
+p_visits <- aov_visits["Origin", "Pr(>Chisq)"]
+p_richness <- aov_richness["Origin", "Pr(>Chisq)"]
+p_shannon <- aov_shannon["Origin", "Pr(>Chisq)"]
+
+star_visits <- get_stars(p_visits)
+star_richness <- get_stars(p_richness)
+star_shannon <- get_stars(p_shannon)
+
+star_visits
+star_richness
+star_shannon
+```
+
+We also created a table to compare our chi-square statistics and p-values with those reported in the article. The article values are included for reference. The comparison for richness and Shannon diversity must be interpreted with caution because our calculations are based on pollinator groups rather than individual species.
+
+```{r, results='hide'}
+# Our results for the effect of Origin
+our_results <- data.frame(
+  Response = c(
+    "Total pollinator visits",
+    "Pollinator-group richness",
+    "Pollinator-group Shannon diversity"
+  ),
+  Our_Chisq = c(
+    aov_visits["Origin", "Chisq"],
+    aov_richness["Origin", "Chisq"],
+    aov_shannon["Origin", "Chisq"]
+  ),
+  Our_p = c(
+    p_visits,
+    p_richness,
+    p_shannon
+  )
+)
+
+# Results reported in the article
+# These article values refer to total visits, species richness and species-level Shannon diversity.
+article_results <- data.frame(
+  Article_Chisq = c(22.55, 11.33, 12.00),
+  Article_p = c("<0.001", "<0.001", "<0.001")
+)
+
+comparison_fig3 <- cbind(our_results, article_results)
+```
+
+
+```{r}
+kable(
+  comparison_fig3,
+  digits = 3,
+  col.names = c(
+    "Response variable",
+    "Our χ²",
+    "Our p-value",
+    "Article χ²",
+    "Article p-value"
+  )
+)
+```
+
+
+Finally, we combined the three panels into a single figure. Native plants are shown in green and non-native plants in magenta, following the colours of Figure 3 in the article. The bars represent raw means ± SE, and the stars represent the effect of plant origin.
+
+```{r}
+# Colours similar to those used in Figure 3 of the article
+origin_colours <- c(
+  "Native" = "#487F79",
+  "Nonnative" = "#9B3A65"
+)
+
+# Function to create each panel
+make_panel <- function(data, response, y_label, star) {
+
+  d <- data %>%
+    filter(Response == response)
+
+  ymax <- max(d$Mean + d$SE, na.rm = TRUE)
+
+  ggplot(d, aes(x = Origin, y = Mean, fill = Origin)) +
+    geom_col(width = 0.6) +
+    geom_errorbar(
+      aes(
+        ymin = pmax(Mean - SE, 0),
+        ymax = Mean + SE
+      ),
+      width = 0.15
+    ) +
+    annotate(
+      "text",
+      x = 1.5,
+      y = ymax * 1.12,
+      label = star,
+      size = 6
+    ) +
+    scale_fill_manual(values = origin_colours) +
+    scale_y_continuous(
+      expand = expansion(mult = c(0, 0.2))
+    ) +
+    ylab(y_label) +
+    xlab("Plant origin") +
+    theme_bw() +
+    theme(legend.position = "none")
+}
+
+# Panel A: total visits
+fig3A <- make_panel(
+  all_means,
+  "Total_visits",
+  "Total pollinator visits",
+  star_visits
+) +
+  ggtitle("A")
+
+# Panel B: pollinator-group richness
+fig3B <- make_panel(
+  all_means,
+  "Group_richness",
+  "Number of pollinator groups",
+  star_richness
+) +
+  ggtitle("B")
+
+# Panel C: pollinator-group Shannon diversity
+fig3C <- make_panel(
+  all_means,
+  "Group_Shannon",
+  "Pollinator-group Shannon diversity",
+  star_shannon
+) +
+  ggtitle("C")
+
+# Combine the three panels
+fig3 <- fig3A + fig3B + fig3C +
+  plot_layout(ncol = 3)
+
+print(fig3)
+```
+
+This is our combined figure showing the effects of plant origin on total pollinator visits, pollinator-group richness and pollinator-group Shannon diversity. Means ± SE are shown, with the significance stars following the scale of the article.
+
+
+![Effects of plant origin on (A) number of pollinator visits per plot observed per sampling day, (B) richness of pollinators per plot per sampling day, and (B) diversity (Shannon diversity index) of pollinators per plot per sampling day.](Original_Figures\Fig3_AC.png){#fig: width="30%"}
+
+
+**Comparison with the article:**
+
+* **Total pollinator visits**: the article found that native plants received significantly more pollinator visits than non-native plants (χ² = 22.55, p < 0.001). The reported means were 7.77 ± 0.49 visits for native plants and 5.58 ± 0.60 for non-native plants. This indicates a clear preference for native plants in terms of total pollinator visitation.
+
+* **Pollinator richness**: the article found higher pollinator species richness on native plants (χ² = 11.33, p < 0.001). Our available dataset only allows us to calculate the number of pollinator groups observed, not the number of individual species. Therefore, our group-richness results cannot be compared directly with the species-richness results of the article.
+
+* **Shannon diversity**: the article also found higher Shannon diversity on native plants (χ² = 12.00, p < 0.001). Our Shannon index is calculated from the eight pollinator groups, rather than from individual species. It therefore represents group-level diversity and is not directly equivalent to the article's species-level Shannon index.
+
+* **Effect of irrigation**: for all three overall pollinator responses, the article found no significant effect of irrigation and no significant Origin × Irrigation interaction. The reported p-values were greater than 0.05 for both effects.
+
+* **Interpretation**: overall, the article shows that native plants provide greater value to pollinators because they receive more visits and support greater pollinator richness and diversity. However, the available Flowers dataset does not contain individual species-level observations, so only the total-visitation result can be reproduced as the same response variable. The richness and Shannon panels in our analysis should be understood as group-level approximations, not exact replications of panels B and C in the article.
+
+
+### Pollinator visitation rate of each pollinator group vs. origin of plants 
+In the article, pollinators were observed once per month for two years at both sites, on the same days as the flower counts. On each sampling date, an observer walked along each bed twice per day (between 9:00 and 15:00) and spent one minute per plot counting every visit to a flower. Each visitor was recorded in one of eight groups: honey bees (*Apis mellifera*), bumble bees (*Bombus* spp.), carpenter bees (*Xylocopa* spp. and *Ceratina* spp.), other bees, wasps, flies (Diptera), butterflies and moths (Lepidoptera), and other insects (including pollen beetles).
+
+In the data set, these values are in the object `Flowers` (supplemental file `pollinatorsflowersperplot.csv`), with one column per pollinator group. This data set has 640 rows: 2 years × 2 sites × 8 rows (beds) × 20 plots.
+
+```{r, results='hide'}
+load("Data/Flowers.Rdata")
+#library(car)     # Anova() = chi-square test of the model, as in the article
+#library(ggh4x)   # facetted_pos_scales() = own y-axis for each panel
+
+# Look at the data we will use
+Flowers$Honeybees
+Flowers$Bumblebees
+Flowers$Carpenterbees
+Flowers$Other.bees
+Flowers$Wasps
+Flowers$Diptera
+Flowers$Lepidoptera
+Flowers$Other.insects
+Flowers$Origin
+Flowers$Irrigation
+
+Flowers$Origin     <- as.factor(Flowers$Origin)       # Native, Nonnative
+Flowers$Irrigation <- as.factor(Flowers$Irrigation)   # Full, Partial
+# Grouping variables for the random effects must be factors (in the csv they are numbers):
+Flowers$Site <- as.factor(Flowers$Site)   # North, Northcentral
+Flowers$Plot <- as.factor(Flowers$Plot)   # 1.01 ... 8.20 (row.plot), same codes at both sites
+Flowers$Year <- as.factor(Flowers$Year)   # 1, 2
+# Site/Plot = Plot nested in Site, so plot 1.01 at North and 1.01 at Northcentral are different plots
+```
+
+First, we calculated the mean and the standard error (SE) of the number of visits for native and non-native plants, for each of the eight pollinator groups. These are the bars of the figure. We used a for loop, so that the same calculation is repeated for every group.
+
+
+```{r , results='hide'}
+# Column names in Flowers, and the panel titles (same order)
+insects <- c("Honeybees", "Bumblebees", "Carpenterbees", "Other.bees",
+             "Wasps", "Diptera", "Lepidoptera", "Other.insects")
+pollinators8 <- c("Honey bees", "Bumble bees", "Carpenter bees", "Other bees",
+                  "Wasps", "Flies", "Butterflies and moths", "Other insects")
+
+all_means <- data.frame()   # empty table, we fill it in the loop
+
+for (k in 1:8) {
+  d03 <- data.frame(Origin = levels(Flowers$Origin),
+                    Visits = NA,
+                    SE = NA)
+  for (i in 1:2) {
+    ss <- Flowers[[insects[k]]][Flowers$Origin == d03$Origin[i]]   # visits of this group
+    ss <- ss[!is.na(ss)]                                           # remove missing values
+    d03$Visits[i] <- mean(ss)
+    d03$SE[i] <- sd(ss) / sqrt(length(ss))
+  }
+  d03$Group <- pollinators8[k]
+  all_means <- rbind(all_means, d03)
+}
+all_means
+```
+
+Our raw means are exactly the same as the bars of Figure 4 in the article (for example, honey bees 7.58 and 7.37 visits, bumble bees 7.32 and 19.11 visits, for native and non-native plants). This shows that we used the same data as the article and that the bars of the article are the raw means ± SE.
+
+To test the effects, we used the same models as the article:
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Pollinator visits by group (bumble bees, carpenter bees, other bees, wasps, butterflies/moths, other insects) | GLMM: Negative binomial | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+| Pollinator visits by group (honey bees, flies) | Zero-inflated GLMM: Negative binomial | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+
+A negative binomial distribution was used because the number of visits is a count with a much larger variance than the mean (overdispersion). For honey bees and flies, the article used a zero-inflated negative binomial model, which also accounts for an excess of zeros (plots where these insects could not be present at all, for example when the plants were not flowering). The random effects take into account the repeated sampling of the same plots (plot nested in site) and the variation between the two years. The significance of the fixed effects was tested with an ANOVA (Wald chi-square test, `car` package), as in the article.
+
+We used the default settings of `glmmTMB` for all models, except for carpenter bees. With the default settings, the carpenter bee model did not converge (the standard errors could not be calculated), so the effect of origin could not be tested. We therefore fitted the same model with another optimizer (BFGS). This does not change the model itself, only the way R searches for the solution.
+
+```{r , results='hide'}
+# Honey bees: ZERO-INFLATED negative binomial (Table S2)
+m_honey <- glmmTMB(Honeybees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                   ziformula = ~1, family = nbinom2, data = Flowers)
+
+# Bumble bees: negative binomial
+m_bumble <- glmmTMB(Bumblebees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                    family = nbinom2, data = Flowers)
+
+# Carpenter bees: negative binomial
+# With the default settings this model did not converge, so the origin effect could not be tested:
+# m_carpenter <- glmmTMB(Carpenterbees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+#                        family = nbinom2, data = Flowers)
+# Same model, with the BFGS optimizer:
+m_carpenter <- glmmTMB(Carpenterbees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                       family = nbinom2, data = Flowers,
+                       control = glmmTMBControl(optimizer = optim, optArgs = list(method = "BFGS")))
+
+# Other bees: negative binomial
+m_otherbees <- glmmTMB(Other.bees ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                       family = nbinom2, data = Flowers)
+
+# Wasps: negative binomial
+m_wasps <- glmmTMB(Wasps ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                   family = nbinom2, data = Flowers)
+
+# Flies: ZERO-INFLATED negative binomial (Table S2)
+m_flies <- glmmTMB(Diptera ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                   ziformula = ~1, family = nbinom2, data = Flowers)
+
+# Butterflies and moths: negative binomial
+m_lepidoptera <- glmmTMB(Lepidoptera ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                         family = nbinom2, data = Flowers)
+
+# Other insects: negative binomial
+m_otherinsects <- glmmTMB(Other.insects ~ Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
+                          family = nbinom2, data = Flowers)
+
+# Put the 8 models in a list (same order as pollinators8)
+models <- list(m_honey, m_bumble, m_carpenter, m_otherbees,
+               m_wasps, m_flies, m_lepidoptera, m_otherinsects)
+```
+
+Before using the results, we checked whether each model fitted well (`convergence = 0` and `Hessian OK = TRUE`):
+
+```{r}
+model_check <- data.frame(
+  Group       = pollinators8,
+  Convergence = sapply(models, function(m) m$fit$convergence),
+  Hessian_OK  = sapply(models, function(m) m$sdr$pdHess)
+)
+kable(model_check, col.names = c("Pollinator group", "Convergence (0 = OK)", "Hessian OK"))
+```
+
+Then we took the χ² and p-value of origin from the ANOVA of each model, and turned the p-value into stars with the scale of the article (**** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1).
+
+```{r , results='hide'}
+star_table <- data.frame(Group = pollinators8,
+                         Chisq = NA,
+                         p_value = NA,
+                         Star = "",
+                         Letter = LETTERS[1:8])
+
+# tryCatch(): if Anova() gives an ERROR for one group, R prints which group and the
+# error, and the loop continues with the next group
+for (k in 1:8) {
+  tryCatch({
+    aov1 <- Anova(models[[k]])
+    star_table$Chisq[k]   <- aov1["Origin", "Chisq"]
+    star_table$p_value[k] <- aov1["Origin", "Pr(>Chisq)"]
+  }, error = function(e) {
+    print(paste("ANOVA ERROR for", pollinators8[k], ":", conditionMessage(e)))
+  })
+
+  p <- star_table$p_value[k]
+  if (!is.na(p)) {
+    if (p < 0.1)   star_table$Star[k] <- "*"
+    if (p < 0.05)  star_table$Star[k] <- "**"
+    if (p < 0.01)  star_table$Star[k] <- "***"
+    if (p < 0.001) star_table$Star[k] <- "****"
+  }
+}
+```
+
+
+```{r}
+# Results of the article (text of the Results section)
+star_table$Article_Chisq <- c(0.06, 9.76, 11.75, 11.70, 19.57, 33.30, 0.07, 15.06)
+star_table$Article_star  <- c("", "***", "****", "****", "****", "****", "", "****")
+```
+
+Our results compared with the results of the article:
+
+```{r}
+comparison_pollinators <- kable(data.frame(Group         = star_table$Group,
+                 Our_Chisq     = round(star_table$Chisq, 2),
+                 Our_p         = signif(star_table$p_value, 2),
+                 Our_star      = star_table$Star,
+                 Article_Chisq = star_table$Article_Chisq,
+                 Article_star  = star_table$Article_star),
+      col.names = c("Pollinator group", "Our χ²", "Our p-value", "Our stars",
+                    "Article χ²", "Article stars"))
+comparison_pollinators
+```
+
+```{r , results='hide'}
+# Panels in the same order as the article (A to H)
+all_means$Group  <- factor(all_means$Group,  levels = pollinators8)
+star_table$Group <- factor(star_table$Group, levels = pollinators8)
+
+fig4 <- ggplot(all_means, aes(x = Origin, y = Visits, fill = Origin)) +
+  geom_col(width = 0.6) +
+  geom_errorbar(aes(ymin = Visits - SE, ymax = Visits + SE), width = 0.2) +
+  # stars (a bit to the right of the middle, so they do not touch the error bars)
+  geom_text(data = star_table, aes(x = 1.65, y = Inf, label = Star),
+            inherit.aes = FALSE, size = 5, vjust = 1.4) +
+  # letters A-H at the top-left, outside each panel
+  geom_text(data = star_table, aes(x = -Inf, y = Inf, label = Letter),
+            inherit.aes = FALSE, size = 5, hjust = 2.2, vjust = -0.6) +
+  coord_cartesian(clip = "off") +
+  facet_wrap(~ Group, nrow = 2, scales = "free_y") +
+  scale_fill_manual(values = c("#5E3C99", "#E6AB24")) +   # purple and gold like the article
+  # y-axis of each panel like the article (oob_keep: a bar is never deleted)
+  facetted_pos_scales(
+    y = list(
+      Group == "Honey bees"            ~ scale_y_continuous(breaks = c(0, 2.5, 5.0, 7.5),       limits = c(0, 8.7),  oob = scales::oob_keep),
+      Group == "Bumble bees"           ~ scale_y_continuous(breaks = c(0, 5, 10, 15, 20),       limits = c(0, 23.5), oob = scales::oob_keep),
+      Group == "Carpenter bees"        ~ scale_y_continuous(breaks = c(0, 1, 2),                limits = c(0, 2.8),  oob = scales::oob_keep),
+      Group == "Other bees"            ~ scale_y_continuous(breaks = c(0, 10, 20),              limits = c(0, 27.3), oob = scales::oob_keep),
+      Group == "Wasps"                 ~ scale_y_continuous(breaks = c(0, 2.5, 5.0, 7.5, 10.0), limits = c(0, 10),   oob = scales::oob_keep),
+      Group == "Flies"                 ~ scale_y_continuous(breaks = c(0, 2.5, 5.0, 7.5, 10.0), limits = c(0, 10.2), oob = scales::oob_keep),
+      Group == "Butterflies and moths" ~ scale_y_continuous(breaks = c(0, 1, 2, 3),             limits = c(0, 3.3),  oob = scales::oob_keep),
+      Group == "Other insects"         ~ scale_y_continuous(breaks = c(0, 0.5, 1.0, 1.5, 2.0),  limits = c(0, 2.25), oob = scales::oob_keep))) +
+  ylab("Pollinator visitation rate (per plot per sampling day)") +
+  xlab("Origin of plants") +
+  theme_bw() +
+  theme(legend.position = "none",
+        strip.background = element_rect(fill = "white"),
+        strip.text = element_text(size = 8, margin = margin(t = 2, b = 2)),
+        axis.text.x = element_text(size = 8),
+        panel.spacing.x = unit(1.2, "lines"),
+        plot.margin = margin(t = 10, r = 10, b = 5, l = 15))
+
+print(fig4)
+```
+
+This is our graph of the effects of plant origin on the number of visits of the different pollinator groups per plot per sampling date: (A) honey bees, (B) bumble bees, (C) carpenter bees, (D) other bees, (E) wasps, (F) flies, (G) butterflies and moths and (H) other insects. Means ± SE are shown, with the stars following the scale of the article.
+
+![Effects of plant origin on the visits of different pollinator groups (Fig. 4 of the article). Means ± SE are shown, with **** indicating very strong evidence (p < 0.001) and *** strong evidence (0.001 ≤ p < 0.01).](Original_Figures/Fig4_AH.png){width="80%"}
+
+
+**Comparison with the article:**
+
+-our bars are identical to the bars of the article, because both show the raw means ± SE of the same data.
+
+- **Groups with the same result:** for [bumble bees, other bees, butterflies and moths, and other insects], our χ² values were the same as in the article (for example bumble bees χ² = 9.76, other bees χ² = 11.70, other insects χ² = 15.06). For honey bees, both analyses found no evidence of an effect of origin. This shows that we used the same models as the article.
+
+- **Native vs. non-native plants:** like the article, we found that other bees, wasps, flies and other insects visited native plants much more than non-native plants, while bumble bees preferred non-native plants. Honey bees and butterflies/moths showed no preference for plant origin.
+
+- **Carpenter bees:** this is the main difference with the article. The article found very strong evidence that carpenter bees preferred non-native plants (χ² = 11.75, p < 0.001). With the default settings, our carpenter bee model did not converge. With the BFGS optimizer, the same model fitted well but found no evidence of an origin effect (χ² = [0.74], p = [0.39]). Carpenter bee visits were rare (88% of the plots had zero visits), and the higher mean of non-native plants comes mostly from a few plots (mainly the big blue salvia, *S. longispicata × farinacea*, according to the article). The random effect of plot takes these few plots into account, so the model does not find a general effect of origin. In addition, the χ² of the article for carpenter bees (11.75) is very close to the value for other bees (11.70), so a copy error in the article cannot be excluded.
+
+- **Wasps and flies:** the conclusion is the same as in the article (very strong evidence, ****), but our χ² values were different ([our wasps χ²=80.80] vs. 19.57, and [our flies χ²=30.008] vs. 33.30). 
+
+For wasps, we found very strong evidence for a preference for native plants (χ² = 80.51, p < 0.001), as in the article, but with a much higher χ² than reported (19.57). The result was robust: a zero-inflated negative binomial model gave the same values, and a negative binomial model of type 1 (nbinom1) also gave very strong evidence (χ² = 66.84). We could not reproduce the values of the article for wasps with any of these models, and our results for irrigation and the interaction were also different. This suggests that the authors used a different model or data version for wasps than the one described in Table S2. Our higher χ² is consistent with the raw data, where wasps visited native plants about 9.5 times more often than non-native plants.
+
+### Pollinator visitation rate of each pollinator group vs. irrigation treatment 
+
+Figure 5 of the article shows the same pollinator data as Figure 4, but now compared between the two irrigation treatments. Four of the eight beds at each site received full irrigation (2 hours per day), and the other four beds received partial irrigation, which only watered the plants when the soil moisture fell below 10%.
+
+The article used the **same models** for Figure 4 and Figure 5. Each model contains origin, irrigation and their interaction, so the effect of origin (Figure 4) and the effect of irrigation (Figure 5) are tested in the same model. The only difference is which row of the ANOVA table is used: the **Origin** row for Figure 4, and the **Irrigation** row for Figure 5. Therefore, we used the models that we already fitted for Figure 4 (section above), and we did not fit them again.
+
+First, we calculated the mean and the standard error (SE) of the number of visits under full and partial irrigation, for each of the eight pollinator groups. These are the bars of the figure.
+
+```{r}
+# Mean and SE for each insect group and each irrigation treatment (the bars)
+# (insects and pollinators8 were made in the Figure 4 section)
+all_means_irri <- data.frame()   # empty table, we fill it in the loop
+
+for (k in 1:8) {
+  d05 <- data.frame(Irrigation = levels(Flowers$Irrigation),
+                    Visits = NA,
+                    SE = NA)
+  for (i in 1:2) {
+    ss <- Flowers[[insects[k]]][Flowers$Irrigation == d05$Irrigation[i]]   # visits of this group
+    ss <- ss[!is.na(ss)]                                                   # remove missing values
+    d05$Visits[i] <- mean(ss)
+    d05$SE[i] <- sd(ss) / sqrt(length(ss))
+  }
+  d05$Group <- pollinators8[k]
+  all_means_irri <- rbind(all_means_irri, d05)
+}
+all_means_irri
+```
+
+As for Figure 4, our raw means are the same as the bars of Figure 5 in the article (for example, butterflies and moths 3.03 and 2.08 visits, and other insects 1.78 and 0.97 visits, under full and partial irrigation).
+
+The models are the same as for Figure 4 (Supplemental Table S2):
+
+| **Response variable** | **Distribution / model type** | **Fixed effects** | **Random effects** |
+|-----------------------|-------------------------------|-------------------|--------------------|
+| Pollinator visits by group (bumble bees, carpenter bees, other bees, wasps, butterflies/moths, other insects) | GLMM: Negative binomial | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+| Pollinator visits by group (honey bees, flies) | Zero-inflated GLMM: Negative binomial | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
+
+From the ANOVA of each model, we now took the χ² and p-value of **irrigation**, and turned the p-value into stars with the scale of the article (**** p < 0.001, *** p < 0.01, ** p < 0.05, * p < 0.1).
+
+```{r , results='hide'}
+# p-value for IRRIGATION (ANOVA, chi-square) and the star, for each group
+# (the list "models" was made in the Figure 4 section)
+star_table_irri <- data.frame(Group = pollinators8,
+                              Chisq = NA,
+                              p_value = NA,
+                              Star = "",
+                              Letter = LETTERS[1:8])
+
+for (k in 1:8) {
+  tryCatch({
+    aov1 <- Anova(models[[k]])
+    star_table_irri$Chisq[k]   <- aov1["Irrigation", "Chisq"]        # <- Irrigation row
+    star_table_irri$p_value[k] <- aov1["Irrigation", "Pr(>Chisq)"]
+  }, error = function(e) {
+    print(paste("ANOVA ERROR for", pollinators8[k], ":", conditionMessage(e)))
+  })
+
+  p <- star_table_irri$p_value[k]
+  if (!is.na(p)) {
+    if (p < 0.1)   star_table_irri$Star[k] <- "*"
+    if (p < 0.05)  star_table_irri$Star[k] <- "**"
+    if (p < 0.01)  star_table_irri$Star[k] <- "***"
+    if (p < 0.001) star_table_irri$Star[k] <- "****"
+  }
+}
+```
+
+
+```{r}
+# Results of the article for IRRIGATION (text of the Results section)
+star_table_irri$Article_Chisq <- c(1.71, 0.33, 0.22, 0.91, 0.15, 0.35, 5.46, 6.73)
+star_table_irri$Article_p     <- c("0.19", "0.56", "0.64", "0.34", "0.69", "0.55", "0.02", "<0.01")
+star_table_irri$Article_star  <- c("", "", "", "", "", "", "**", "***")
+```
+
+Our results compared with the results of the article:
+
+```{r}
+comparison_pollinators_irri <- kable(data.frame(Group         = star_table_irri$Group,
+                 Our_Chisq     = round(star_table_irri$Chisq, 2),
+                 Our_p         = signif(star_table_irri$p_value, 2),
+                 Our_star      = star_table_irri$Star,
+                 Article_Chisq = star_table_irri$Article_Chisq,
+                 Article_p     = star_table_irri$Article_p,
+                 Article_star  = star_table_irri$Article_star),
+      col.names = c("Pollinator group", "Our χ²", "Our p-value", "Our stars",
+                    "Article χ²", "Article p-value", "Article stars"))
+
+comparison_pollinators_irri
+```
+
+
+```{r , results='hide'}
+# Panels in the same order as the article (A to H)
+all_means_irri$Group  <- factor(all_means_irri$Group,  levels = pollinators8)
+star_table_irri$Group <- factor(star_table_irri$Group, levels = pollinators8)
+
+fig5 <- ggplot(all_means_irri, aes(x = Irrigation, y = Visits, fill = Irrigation)) +
+  geom_col(width = 0.6) +
+  geom_errorbar(aes(ymin = Visits - SE, ymax = Visits + SE), width = 0.2) +
+  # stars (a bit to the right of the middle, so they do not touch the error bars)
+  geom_text(data = star_table_irri, aes(x = 1.65, y = Inf, label = Star),
+            inherit.aes = FALSE, size = 5, vjust = 1.4) +
+  # letters A-H at the top-left, outside each panel
+  geom_text(data = star_table_irri, aes(x = -Inf, y = Inf, label = Letter),
+            inherit.aes = FALSE, size = 5, hjust = 2.2, vjust = -0.6) +
+  coord_cartesian(clip = "off") +
+  facet_wrap(~ Group, nrow = 2, scales = "free_y") +
+  scale_fill_manual(values = c("#3A7798", "#E8632B")) +   # blue (Full) and orange (Partial) like the article
+  # y-axis of each panel like Figure 5 of the article 
+  facetted_pos_scales(
+    y = list(
+      Group == "Honey bees"            ~ scale_y_continuous(breaks = c(0, 2.5, 5.0, 7.5),      limits = c(0, 8.75), oob = scales::oob_keep),
+      Group == "Bumble bees"           ~ scale_y_continuous(breaks = c(0, 5, 10, 15),          limits = c(0, 16.7), oob = scales::oob_keep),
+      Group == "Carpenter bees"        ~ scale_y_continuous(breaks = c(0, 0.5, 1.0, 1.5, 2.0), limits = c(0, 2.35), oob = scales::oob_keep),
+      Group == "Other bees"            ~ scale_y_continuous(breaks = c(0, 5, 10, 15, 20),      limits = c(0, 21.4), oob = scales::oob_keep),
+      Group == "Wasps"                 ~ scale_y_continuous(breaks = c(0, 2, 4, 6),            limits = c(0, 6.35), oob = scales::oob_keep),
+      Group == "Flies"                 ~ scale_y_continuous(breaks = c(0, 2, 4, 6),            limits = c(0, 7.0),  oob = scales::oob_keep),
+      Group == "Butterflies and moths" ~ scale_y_continuous(breaks = c(0, 1, 2, 3),            limits = c(0, 3.45), oob = scales::oob_keep),
+      Group == "Other insects"         ~ scale_y_continuous(breaks = c(0, 0.5, 1.0, 1.5, 2.0), limits = c(0, 2.1),  oob = scales::oob_keep))) +
+  ylab("Pollinator visitation rate (per plot per sampling day)") +
+  xlab("Irrigation treatment") +
+  theme_bw() +
+  theme(legend.position = "none",
+        strip.background = element_rect(fill = "white"),
+        strip.text = element_text(size = 8, margin = margin(t = 2, b = 2)),
+        axis.text.x = element_text(size = 8),
+        panel.spacing.x = unit(1.2, "lines"),
+        plot.margin = margin(t = 10, r = 10, b = 5, l = 15))
+
+print(fig5)
+```
+
+This is our graph of the effects of irrigation treatment on the number of visits of the different pollinator groups per plot per sampling date: (A) honey bees, (B) bumble bees, (C) carpenter bees, (D) other bees, (E) wasps, (F) flies, (G) butterflies and moths and (H) other insects. Means ± SE are shown, with the stars following the scale of the article.
+
+![Effects of irrigation treatment on the visits of different pollinator groups (Fig. 5 of the article). Means ± SE are shown, with *** indicating strong evidence (0.001 ≤ p < 0.01) and ** moderate evidence (0.01 ≤ p < 0.05).](Original_Figures/Fig5_AH.png){width="80%"}
+
+
+**Comparison with the article:**
+
+
+- Our bars are the same as in the article, because both show the raw means ± SE of the same data. For all groups except honey bees, the mean number of visits was a little higher under full irrigation than under partial irrigation.
+- **Groups with an effect of irrigation:** like the article, we found [moderate evidence (**)] that butterflies and moths visited fully irrigated plants more than partially irrigated plants (our χ² = 5.46, p = 0.019; article χ² = 5.46, p = 0.02), and [strong evidence (***)] for other insects (our χ² = 6.73, p = 0.0095; article χ² = 6.73, p < 0.01). Under full irrigation, butterflies and moths made about 3.0 visits per plot and other insects about 1.8 visits, compared with 2.1 and 1.0 visits under partial irrigation.
+- **Groups without an effect of irrigation:** like the article, we found [no evidence] of an effect of irrigation for honey bees, bumble bees, carpenter bees, other bees, wasps and flies. For these groups the differences between full and partial irrigation were small compared with the large variation between plots.
+- **Differences in χ² values:** [describe the groups where our χ² was different from the article, for example wasps (our χ² = 2.03, article χ² = 0.15)]. As for Figure 4, our wasp results could not be reproduced exactly, which suggests that the authors used a different model or data version for wasps. The carpenter bee model was fitted with the BFGS optimizer (see Figure 4).
+- **Interpretation:** the article explains that irrigation had only a small effect on most pollinators because 2021 and 2022 had a lot of rain in Florida, so the partially irrigated plants did not suffer much from water limitation. The groups that responded (butterflies and moths, and other insects such as pollen beetles) may be more sensitive to the higher nectar volume and pollen quantity of fully irrigated plots.
+
+
+# Conclusions
+
+Overall, our analysis supports the idea that both plant origin and irrigation influence floral resource availability and pollinator attraction, although their effects differ depending on the variable considered.
+
+Regarding plant origin, native plants generally produced greater floral resources than non-native plants. We found higher flower density, larger floral displays and greater pollen quantities per plot in native plants. These results are consistent with the findings of the original study and support our first hypothesis.
+
+Regarding irrigation, fully irrigated plants generally provided greater floral resources than partially irrigated plants. In particular, we observed differences in nectar volume per plot, pollen quantity per plot and pollen protein content. These findings partially support our second hypothesis, suggesting that irrigation can influence the quantity and nutritional quality of resources available to pollinators.
+
+Pollinator responses also varied depending on the group considered. Several groups, including other bees, wasps, flies and other insects, showed greater visitation rates on native plants, whereas bumble bees showed a preference for non-native plants. Honey bees and butterflies and moths showed no clear preference for plant origin. These differences highlight that pollinator attraction is not uniform across groups and that different insects may respond differently to plant characteristics.
+
+Similarly, irrigation had a more limited effect on pollinator visitation than on floral resource production. Butterflies and moths and other insects showed higher visitation rates under full irrigation, while most other pollinator groups showed no clear response.
+
+Finally, comparing our results with the original article showed that several statistical findings could be successfully reproduced, particularly those related to floral resources. However, some differences were observed in the statistical results for individual pollinator groups, especially carpenter bees and wasps. These discrepancies highlight the importance of model selection, convergence and data structure when reproducing statistical analyses.
+
+In conclusion, our results suggest that native plants are generally valuable for supporting floral resources and attracting pollinators, while irrigation can further improve the availability and quality of these resources. However, the response varies among pollinator groups, demonstrating the complexity of plant-pollinator interactions. This study also illustrates how statistical modelling in R can be used to investigate ecological relationships and evaluate the reproducibility of scientific research.
