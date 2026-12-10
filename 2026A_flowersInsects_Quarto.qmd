@@ -30,12 +30,13 @@ execute:
 
 knitr:
   opts_chunk:
-    fig.path: Figures
+    fig.path: Figures/
     results: markup
     dev: png
     dev.args:
       type: cairo
     dpi: 100
+    knitr:
 
 ---
 <style>
@@ -174,7 +175,7 @@ predict(m1)
 ```
 
 
-```{r , results='hide'}
+```{r Flower_density_Origin_d03, results='hide'}
 #Let's make the graph for Pollen_Flower:
 ad03 <- ggplot(d03, aes(x = Origin, y = Flower.density, fill = Origin)) +
   geom_col(width = 0.5) +
@@ -193,6 +194,15 @@ ad03 <- ggplot(d03, aes(x = Origin, y = Flower.density, fill = Origin)) +
   theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
 
 print(ad03)
+
+# ggsave(
+#   filename = "Figures/Flower_density_Origin_d03.png",
+#   plot = ad03,
+#   width = 8,
+#   height = 6,
+#   units = "in",
+#   dpi = 150
+# )
 ```
 The results showed a significant effect of plant origin on floral density per plot (p = 1.31 × 10⁻⁶), indicating strong evidence that native and non-native plants differed in the number of floral units produced. The graph displays the mean floral density for each origin group, with error bars representing ± SE.
 
@@ -206,7 +216,7 @@ A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, 
 
 Once it is compared with the graph from the original article, it is possible to notice several differences: 
 
-![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ± SE are shown for each variable, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.A.png){#fig-plant-origin width="80%" fig-align="center"}
+![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ± SE are shown for each variable, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.A.png){#fig-plant-origin width="70%" fig-align="center"}
 
 
 The second analysis used the `Pollen_Plot` dataset, following the same procedure to calculate the mean floral density and SE for each plant-origin group. The same negative binomial GLMM structure was applied, with origin, irrigation and their interaction as fixed effects, and site, plot nested within site, and year as random effects.
@@ -260,6 +270,15 @@ ad13 <- ggplot(d13, aes(x = Origin, y = Flower.density, fill = Origin)) +
   theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
 
 print(ad13)
+
+ggsave(
+  filename = "Figures/Flower_density_Origin_d13.png",
+  plot = ad13,
+  width = 8,
+  height = 6,
+  units = "in",
+  dpi = 150
+)
 ```
 
 The analysis also showed a significant effect of plant origin on floral density (p = 3.3 × 10⁻⁵), providing strong evidence of a difference between native and non-native plants. However, the resulting graph still differed from the original figure.
@@ -318,6 +337,15 @@ ad23 <- ggplot(d23, aes(x = Origin, y = Flower.density, fill = Origin)) +
   theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
 
 print(ad23)
+
+ggsave(
+  filename = "Figures/Flower_density_Origin_d23.png",
+  plot = ad23,
+  width = 8,
+  height = 6,
+  units = "in",
+  dpi = 150
+)
 ```
 
 This is the graph from the data set of `Pollen_Protein`. It showcases the previously commented effect on  floral density per plot. 
@@ -341,7 +369,7 @@ layout_final
 ```
  
 
-![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ±  SE are shown for each variable, with **** indicating very strong evidence of an effect ( p<0.001).](Original_Figures\Fig2.A.png){#fig: width="80%"}
+![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ±  SE are shown for each variable, with **** indicating very strong evidence of an effect ( p<0.001).](Original_Figures\Fig2.A.png){#fig: width="70%"}
 
 **Overall comparison and dataset selection**
 
@@ -469,6 +497,15 @@ ad7 <- ggplot(d7, aes(x = Origin, y = Display, fill = Origin)) +
   theme(legend.position = "none")
 
 print(ad7)
+
+ggsave(
+  filename = "Figures/Floral_display.png",
+  plot = ad7,
+  width = 8,
+  height = 6,
+  units = "in",
+  dpi = 150
+)
 
 ```
 This is our graph of the effect of plant origin on floral display per plot (average size of floral unit × number of individual floral units per plot, mm²). Means ± SE are shown, with the stars following the scale of the article.
@@ -608,11 +645,20 @@ ad9 <- ggplot(d9, aes(x = Origin, y = Pollen, fill = Origin)) +
   theme(legend.position = "none")
 
 print(ad9)
+
+ggsave(
+  filename = "Figures/Pollen_quantity.png",
+  plot = ad9,
+  width = 8,
+  height = 6,
+  units = "in",
+  dpi = 150
+)
 ```
 
 This is our graph of the effect of plant origin on pollen quantity per plot (average number of pollen grains per flower × flower density per plot). Means ± SE are shown, with the stars following the scale of the article.
 
-![Effect of plant origin on pollen quantity per plot (Fig. 2C of the article). Means ± SE are shown, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.C.png){width="80%"}
+![Effect of plant origin on pollen quantity per plot (Fig. 2C of the article). Means ± SE are shown, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.C.png){width="70%"}
 
 **Comparison with the article:**
 
@@ -675,6 +721,7 @@ To test the effects, we used the same model as the article (Supplemental Table S
 A Tweedie distribution was used because nectar volume is a continuous and skewed variable with many zeros (plots without flowers on a sampling day have no nectar). The random effects take into account that the same plots were sampled repeatedly over time (plot nested in site) and the variation between the two years. The significance of the fixed effects was tested with an ANOVA (Wald chi-square test, `car` package), as in the article.
 
 In a first attempt, we used a Gamma GLMM with only plot as random effect, and we had to add 0.001 to all values because the Gamma distribution does not accept zeros. However, according to Table S2 this is the article's model for nectar volume **per flower**, not per plot. Adding a small value to the many zeros also creates extreme values on the log scale, which hides the irrigation effect. Therefore, we replaced it with the Tweedie model.
+
 ```{r , results='hide'}
 
 # The statistics: the model of the article
@@ -732,11 +779,19 @@ ad5 <- ggplot(d5, aes(x = Irrigation, y = nectar_per_plot, fill = Irrigation)) +
   theme(legend.position = "none")
 
 print(ad5)
+ggsave(
+  filename = "Figures/Nectar_volume.png",
+  plot = ad5,
+  width = 8,
+  height = 6,
+  units = "in",
+  dpi = 150
+)
 
 ```
 This is our graph of the effect of irrigation treatment on nectar volume per plot (average nectar volume per flower × flower density per plot). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).
 
-![Effect of irrigation treatment on nectar volume per plot (Fig. 2D of the article). Means ± SE are shown, with * indicating weak evidence of an effect (0.05 ≤ p < 0.1).](Original_Figures/Fig2.D.png){width="80%"}
+![Effect of irrigation treatment on nectar volume per plot (Fig. 2D of the article). Means ± SE are shown, with * indicating weak evidence of an effect (0.05 ≤ p < 0.1).](Original_Figures/Fig2.D.png){width="70%"}
 
 **Comparison with the article:**
 
