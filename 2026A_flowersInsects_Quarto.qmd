@@ -109,15 +109,15 @@ The specific objectives are:
 
 Based on the original study, we propose the following hypotheses:
 
-    * H1 – Plant origin: Native plants are expected to provide greater floral resources per plot, particularly in terms of flower density and total floral display, than non-native plants.
+  * H1 – Plant origin: Native plants are expected to provide greater floral resources per plot, particularly in terms of flower density and total floral display, than non-native plants.
 
-    * H2 – Irrigation: Fully irrigated plants are expected to provide greater floral resources, including nectar and pollen, than partially irrigated plants.
+  * H2 – Irrigation: Fully irrigated plants are expected to provide greater floral resources, including nectar and pollen, than partially irrigated plants.
 
-    * H3 – Pollinator attraction: Pollinator visitation rates are expected to differ between native and non-native plants, although the response may vary among pollinator groups.
+  * H3 – Pollinator attraction: Pollinator visitation rates are expected to differ between native and non-native plants, although the response may vary among pollinator groups.
 
-    * H4 – Irrigation and pollinator visitation: Fully irrigated plants may attract more pollinator visits due to their potentially greater availability of floral resources.
+  * H4 – Irrigation and pollinator visitation: Fully irrigated plants may attract more pollinator visits due to their potentially greater availability of floral resources.
 
-    * H5 – Interaction between origin and irrigation: The effects of irrigation may differ depending on plant origin, meaning that native and non-native plants may respond differently to irrigation treatments.
+  * H5 – Interaction between origin and irrigation: The effects of irrigation may differ depending on plant origin, meaning that native and non-native plants may respond differently to irrigation treatments.
 
 Finally, we expect our statistical analyses to produce results broadly consistent with those reported in the original article, although some differences may arise from model fitting, data structure or statistical assumptions.
 
@@ -185,11 +185,13 @@ ad03 <- ggplot(d03, aes(x = Origin, y = Flower.density, fill = Origin)) +
   annotate("text",
            x=1.5,y=800,label = "***", #Change this according to previous results
            
-           size = 6
+           size = 5
   ) +
   ylab("Flower density per plot") +
   xlab("Origin of plants") +
-  scale_fill_viridis_d(option = "E") +
+  scale_fill_manual(
+    values = c("#5F3C98", "#E5AC21")
+    ) +
   theme_bw() +
   theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
 
@@ -199,17 +201,30 @@ original_fig <- rasterGrob(
   interpolate = TRUE
 )
 
+# Add captions to each figure
+ad03_labeled <- ad03 +
+  labs(caption = "Reproduced graph using R and data set Poller_Flower")
+
+original_labeled <- patchwork::wrap_elements(original_fig) +
+  labs(caption = "Original graph from the article")
+
 # Combine both figures
-combined <- ad03 +
-  patchwork::wrap_elements(original_fig) +
+combined <- ad03_labeled +
+  original_labeled +
   patchwork::plot_layout(
     ncol = 2,
     widths = c(0.5, 1)
   )
-
+combined <- combined &
+  theme(
+    plot.caption = element_text(
+      size = 10,
+      hjust = 0.5,
+          )
+  )
 combined
 
-print(ad03)
+#print(ad03)
 
 # ggsave(
 #   filename = "Figures/Flower_density_Origin_d03.png",
@@ -233,7 +248,6 @@ A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, 
 Once it is compared with the graph from the original article, it is possible to notice several differences: 
 
 ![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ± SE are shown for each variable, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.A.png){#fig-plant-origin width="70%" fig-align="center"}
-#https://cran.r-project.org/web/packages/cowplot/vignettes/introduction.html to put images together with our graphs https://quarto.org/docs/authoring/figures.htmlor if we download them
 
 
 The second analysis used the `Pollen_Plot` dataset, following the same procedure to calculate the mean floral density and SE for each plant-origin group. The same negative binomial GLMM structure was applied, with origin, irrigation and their interaction as fixed effects, and site, plot nested within site, and year as random effects.
