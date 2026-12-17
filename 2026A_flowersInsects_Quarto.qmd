@@ -28,15 +28,15 @@ execute:
   message: false
   warning: false
 
-knitr:
-  opts_chunk:
-    fig.path: Figures/
-    results: markup
-    dev: png
-    dev.args:
-      type: cairo
-    dpi: 300
-    knitr:
+# knitr:
+#   opts_chunk:
+#     fig.path: Figures/
+#     results: markup
+#     dev: png
+#     dev.args:
+#       type: cairo
+#     dpi: 300
+#     knitr:
 
 ---
 <style>
@@ -400,7 +400,6 @@ star_data <- model_results %>%
 ```
 
 ```{r}
-
 library(gt)
 
 # Prepare table with consistent column names
@@ -471,15 +470,19 @@ pretty_table <- comparison_table %>%
 
   tab_source_note(
     source_note = md(
-      "*Significance: *** p < 0.001; ** p < 0.01; * p < 0.05; ns = not significant.*"
-    )
+    "<em>Significance: *** p < 0.001; ** p < 0.01; * p < 0.05; ns = not significant.</em>"
+)
   )
+```
 
+
+```{r tbl-FloDe}
+#| tbl-cap: Table bla
 pretty_table
 
 ```
 
-This table summarizes the descriptive and statistical results for the three datasets, while the next figure compares their graphical representations with the original article figure. Differences in mean floral density, variability and statistical significance were observed, allowing us to assess which dataset most closely reproduced the original findings.
+This table (@tbl-FloDe) summarizes the descriptive and statistical results for the three datasets, while the next figure (@fig-Flowden) compares their graphical representations with the original article figure. Differences in mean floral density, variability and statistical significance were observed, allowing us to assess which dataset most closely reproduced the original findings.
 
 ```{r Flower_density_ff, results='hide'}
 # Create the three graphs together 
@@ -573,7 +576,6 @@ p_reproduced <- ggplot(
   ) +
 
   labs(
-    title = "Reproduced figures",
     x = "Origin of plants",
     y = "Flower density per plot"
   ) +
@@ -603,10 +605,6 @@ original_plot <- patchwork::wrap_elements(
   full = original_fig
 ) +
 
-  labs(
-    title = "Original figure"
-  ) +
-
   theme(
     plot.title = element_text(hjust = 0.5)
   )
@@ -621,6 +619,11 @@ final_figure <- final_figure +
     widths = c(3, 1)
   )
 
+```
+
+
+```{r fig-Flowden, results='hide'}
+#| fig-cap: Comparison between the reproduced figure (left) and the original figure (small right).
 # Display final figure
 final_figure
 
@@ -631,6 +634,10 @@ final_figure
 The three datasets all showed evidence of an effect of plant origin on floral density, but the strength of the evidence and the model structures differed. The `Pollen_Flower` and `Pollen_Plot` datasets produced very similar statistical conclusions (p < 0.001) and allowed us to include the random effects used in the article. In contrast, the `Pollen_Protein` dataset produced weaker evidence (p = 0.0262) and did not allow the same random-effects structure to be fitted.
 
 However, neither of the first two datasets reproduced the original graph exactly. Based on the available information, it is therefore not possible to identify with certainty which dataset was used for Fig. 2A in the article. The `Pollen_Protein` dataset appears less suitable for this purpose, while `Pollen_Flower` and `Pollen_Plot` remain the more comparable alternatives.
+```{r}
+knitr::knit_exit()
+```
+
 
 ### Floral display per plot (average size of floral unit * number of individual floral units per plot, mm2)
 In the article, the floral display of each plot was measured on 10 randomly chosen floral units. For flower heads (Asteraceae) and radiate flowers, the area of a floral unit was calculated as a circle (A = πr²). For the two-lipped flowers of the Lamiaceae, the length of the lower lip was multiplied by the length of the upper tube of the corolla. Flower size was measured 2–4 times per year during the bloom period of each species. The floral display per plot was then calculated as the mean area of a floral unit per plot and year, multiplied by the number of flowers counted in the plot.
@@ -1993,6 +2000,7 @@ This is our graph of the effects of irrigation treatment on the number of visits
 
 ##Multivariate analyses
 
+why are we choosing this data sets? what do we want to prove? what is it said in the article?
 
 ```{r PCA, results='hide'}
 load("Data/Flowers.Rdata")
@@ -2098,7 +2106,7 @@ plot.title = element_text(hjust = 0.5)
 print(PCA_plot)
 
 ```
-
+what do we see? that the origin of the plants doesn't seem something that insects care. we could do it with all the insects not separated by groups and also discriminant analysis taking into account origin
 
 # Conclusions
 
@@ -2113,6 +2121,8 @@ Regarding irrigation, fully irrigated plants generally provided greater floral r
 Pollinator responses also varied depending on the group considered. Several groups, including other bees, wasps, flies and other insects, showed greater visitation rates on native plants, whereas bumble bees showed a preference for non-native plants. Honey bees and butterflies and moths showed no clear preference for plant origin. These differences highlight that pollinator attraction is not uniform across groups and that different insects may respond differently to plant characteristics.
 
 Similarly, irrigation had a more limited effect on pollinator visitation than on floral resource production. Butterflies and moths and other insects showed higher visitation rates under full irrigation, while most other pollinator groups showed no clear response.
+
+and what about the PCA?
 
 ## Compared with the article
 
