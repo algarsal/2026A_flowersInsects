@@ -20,7 +20,7 @@ format:
     toc-depth: 3
     toc-title: Table of contents
     number-sections: true #Numbers each section
-    embed-resources: true #idk what this does
+    embed-resources: true #doesnt create folder files, everything is in html
 
 execute:
   echo: true
@@ -47,13 +47,13 @@ p, li, blockquote {
 }
 
 /* Customize Table of Contents */
-#TOC a {
+TOC a {
   color: black;
   text-decoration: none;
 }
 
 /* Remove underline and blue color from links */
-#TOC a:hover {
+TOC a:hover {
   color: black;
   text-decoration: none;
 }
@@ -252,7 +252,7 @@ predict(m2)
 ```
 
 
-```{r , results='hide'}
+```{r Flower_density_Origin_d13, results='hide'}
 #Let's make the graph:
 ad13 <- ggplot(d13, aes(x = Origin, y = Flower.density, fill = Origin)) +
   geom_col(width = 0.5) +
@@ -272,14 +272,6 @@ ad13 <- ggplot(d13, aes(x = Origin, y = Flower.density, fill = Origin)) +
 
 print(ad13)
 
-ggsave(
-  filename = "Figures/Flower_density_Origin_d13.png",
-  plot = ad13,
-  width = 8,
-  height = 6,
-  units = "in",
-  dpi = 150
-)
 ```
 
 The analysis also showed a significant effect of plant origin on floral density (p = 3.3 × 10⁻⁵), providing strong evidence of a difference between native and non-native plants. However, the resulting graph still differed from the original figure.
@@ -319,7 +311,7 @@ summary(m3) #This one is the important and from where we will get the p-values
 predict(m3)
 ```
 
-```{r , results='hide'}
+```{r Flower_density_Origin_d23, results='hide'}
 #Let's make the graph:
 ad23 <- ggplot(d23, aes(x = Origin, y = Flower.density, fill = Origin)) +
   geom_col(width = 0.5) +
@@ -338,15 +330,6 @@ ad23 <- ggplot(d23, aes(x = Origin, y = Flower.density, fill = Origin)) +
   theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
 
 print(ad23)
-
-ggsave(
-  filename = "Figures/Flower_density_Origin_d23.png",
-  plot = ad23,
-  width = 8,
-  height = 6,
-  units = "in",
-  dpi = 150
-)
 ```
 
 This is the graph from the data set of `Pollen_Protein`. It showcases the previously commented effect on  floral density per plot. 
@@ -481,7 +464,7 @@ kable(comparison_display,
 
 ```
 
-```{r , results='hide'}
+```{r Floral_display, results='hide'}
 # Bar plot with SE error bars (like Fig. 2B)
 ad7 <- ggplot(d7, aes(x = Origin, y = Display, fill = Origin)) +
   geom_col(width = 0.5) +
@@ -498,15 +481,6 @@ ad7 <- ggplot(d7, aes(x = Origin, y = Display, fill = Origin)) +
   theme(legend.position = "none")
 
 print(ad7)
-
-ggsave(
-  filename = "Figures/Floral_display.png",
-  plot = ad7,
-  width = 8,
-  height = 6,
-  units = "in",
-  dpi = 150
-)
 
 ```
 This is our graph of the effect of plant origin on floral display per plot (average size of floral unit × number of individual floral units per plot, mm²). Means ± SE are shown, with the stars following the scale of the article.
@@ -629,7 +603,7 @@ kable(comparison_pollen,
       col.names = c("Effect", "Our χ²", "Our p-value", "Article χ²", "Article p-value"))
 ```
 
-```{r , results='hide'}
+```{r Pollen_quantity, results='hide'}
 # Bar plot with SE error bars (like Fig. 2C)
 ad9 <- ggplot(d9, aes(x = Origin, y = Pollen, fill = Origin)) +
   geom_col(width = 0.5) +
@@ -647,14 +621,6 @@ ad9 <- ggplot(d9, aes(x = Origin, y = Pollen, fill = Origin)) +
 
 print(ad9)
 
-ggsave(
-  filename = "Figures/Pollen_quantity.png",
-  plot = ad9,
-  width = 8,
-  height = 6,
-  units = "in",
-  dpi = 150
-)
 ```
 
 This is our graph of the effect of plant origin on pollen quantity per plot (average number of pollen grains per flower × flower density per plot). Means ± SE are shown, with the stars following the scale of the article.
@@ -764,7 +730,7 @@ star_irri
 ```
 
 
-```{r , results='hide'}
+```{r Nectar_volume, results='hide'}
 # Bar plot with SE error bars (like Fig. 2D) 
 ad5 <- ggplot(d5, aes(x = Irrigation, y = nectar_per_plot, fill = Irrigation)) +
   geom_col(width = 0.5) +
@@ -780,14 +746,6 @@ ad5 <- ggplot(d5, aes(x = Irrigation, y = nectar_per_plot, fill = Irrigation)) +
   theme(legend.position = "none")
 
 print(ad5)
-ggsave(
-  filename = "Figures/Nectar_volume.png",
-  plot = ad5,
-  width = 8,
-  height = 6,
-  units = "in",
-  dpi = 150
-)
 
 ```
 This is our graph of the effect of irrigation treatment on nectar volume per plot (average nectar volume per flower × flower density per plot). Means ± SE are shown, with ** indicating moderate evidence of an effect (0.01 ≤ p < 0.05).
@@ -896,7 +854,7 @@ kable(comparison_pollen_irr,
       col.names = c("Effect", "Our χ²", "Our p-value", "Article χ²", "Article p-value"))
 ```
 
-```{r , results='hide'}
+```{r Irrigation_Pollen, results='hide'}
 # Bar plot with SE error bars
 p_pollen_irr <- ggplot(sum_irr, aes(x = Irrigation, y = Mean, fill = Irrigation)) +
   geom_col(width = 0.5) +
@@ -980,7 +938,7 @@ To test the effects, we used the same model as the article (Supplemental Table S
 Unlike the other variables, pollen protein was analysed with a simple linear model (normal distribution) without random effects. Pollen was only collected at one site and at one time point, and the flower tissue of each plot was pooled, so there are no repeated measurements of the same plot and no site or year effects to account for. The significance of the fixed effects was tested with an ANOVA (`car` package). Because this is a linear model, the test gives **F-values** instead of χ² values, as in Table 1 of the article.
 
 
-```{r , results='hide'}
+```{r Irrigation_ProteinPollen, results='hide'}
 #Make the bar plot with SE error bars
 d8 <- ggplot(d7, aes(x = Irrigation, y = Pollen_protein, fill = Irrigation)) +
   geom_col(width = 0.6) +
@@ -1291,7 +1249,7 @@ kable(
 
 Finally, we combined the three panels into a single figure. Native plants are shown in green and non-native plants in magenta, following the colours of Figure 3 in the article. The bars represent raw means ± SE, and the stars represent the effect of plant origin.
 
-```{r}
+```{r Pollinators}
 # Colours similar to those used in Figure 3 of the article
 origin_colours <- c(
   "Native" = "#487F79",
@@ -1562,7 +1520,7 @@ comparison_pollinators <- kable(data.frame(Group         = star_table$Group,
 comparison_pollinators
 ```
 
-```{r , results='hide'}
+```{r Pollinators_origin, results='hide'}
 # Panels in the same order as the article (A to H)
 all_means$Group  <- factor(all_means$Group,  levels = pollinators8)
 star_table$Group <- factor(star_table$Group, levels = pollinators8)
@@ -1715,7 +1673,7 @@ comparison_pollinators_irri
 ```
 
 
-```{r , results='hide'}
+```{r Pollinators_irrigation, results='hide'}
 # Panels in the same order as the article (A to H)
 all_means_irri$Group  <- factor(all_means_irri$Group,  levels = pollinators8)
 star_table_irri$Group <- factor(star_table_irri$Group, levels = pollinators8)
