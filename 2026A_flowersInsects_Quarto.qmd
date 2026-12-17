@@ -35,7 +35,7 @@ knitr:
     dev: png
     dev.args:
       type: cairo
-    dpi: 100
+    dpi: 300
     knitr:
 
 ---
@@ -78,6 +78,7 @@ library(here)
 library(car)
 library(ggh4x)
 library(scales)
+library(grid)
 ```
 
 # Introduction
@@ -108,15 +109,15 @@ The specific objectives are:
 
 Based on the original study, we propose the following hypotheses:
 
-* H1 – Plant origin: Native plants are expected to provide greater floral resources per plot, particularly in terms of flower density and total floral display, than non-native plants.
+    * H1 – Plant origin: Native plants are expected to provide greater floral resources per plot, particularly in terms of flower density and total floral display, than non-native plants.
 
-* H2 – Irrigation: Fully irrigated plants are expected to provide greater floral resources, including nectar and pollen, than partially irrigated plants.
+    * H2 – Irrigation: Fully irrigated plants are expected to provide greater floral resources, including nectar and pollen, than partially irrigated plants.
 
-* H3 – Pollinator attraction: Pollinator visitation rates are expected to differ between native and non-native plants, although the response may vary among pollinator groups.
+    * H3 – Pollinator attraction: Pollinator visitation rates are expected to differ between native and non-native plants, although the response may vary among pollinator groups.
 
-* H4 – Irrigation and pollinator visitation: Fully irrigated plants may attract more pollinator visits due to their potentially greater availability of floral resources.
+    * H4 – Irrigation and pollinator visitation: Fully irrigated plants may attract more pollinator visits due to their potentially greater availability of floral resources.
 
-* H5 – Interaction between origin and irrigation: The effects of irrigation may differ depending on plant origin, meaning that native and non-native plants may respond differently to irrigation treatments.
+    * H5 – Interaction between origin and irrigation: The effects of irrigation may differ depending on plant origin, meaning that native and non-native plants may respond differently to irrigation treatments.
 
 Finally, we expect our statistical analyses to produce results broadly consistent with those reported in the original article, although some differences may arise from model fitting, data structure or statistical assumptions.
 
@@ -188,10 +189,25 @@ ad03 <- ggplot(d03, aes(x = Origin, y = Flower.density, fill = Origin)) +
   ) +
   ylab("Flower density per plot") +
   xlab("Origin of plants") +
-  ggtitle("Flower_Plot")+
   scale_fill_viridis_d(option = "E") +
   theme_bw() +
   theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
+
+# Import original article figure
+original_fig <- rasterGrob(
+  png::readPNG("Original_Figures/Fig2.A.png"),
+  interpolate = TRUE
+)
+
+# Combine both figures
+combined <- ad03 +
+  patchwork::wrap_elements(original_fig) +
+  patchwork::plot_layout(
+    ncol = 2,
+    widths = c(0.5, 1)
+  )
+
+combined
 
 print(ad03)
 
