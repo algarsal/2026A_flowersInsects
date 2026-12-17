@@ -1991,6 +1991,114 @@ This is our graph of the effects of irrigation treatment on the number of visits
 - **Differences in χ² values:** [describe the groups where our χ² was different from the article, for example wasps (our χ² = 2.03, article χ² = 0.15)]. As for Figure 4, our wasp results could not be reproduced exactly, which suggests that the authors used a different model or data version for wasps. The carpenter bee model was fitted with the BFGS optimizer (see Figure 4).
 - **Interpretation:** the article explains that irrigation had only a small effect on most pollinators because 2021 and 2022 had a lot of rain in Florida, so the partially irrigated plants did not suffer much from water limitation. The groups that responded (butterflies and moths, and other insects such as pollen beetles) may be more sensitive to the higher nectar volume and pollen quantity of fully irrigated plots.
 
+##Multivariate analyses
+
+
+```{r PCA, results='hide'}
+load("Data/Flowers.Rdata")
+
+Flowers$Plants <- as.factor(Flowers$Plants)
+
+insects <- c(
+"Honeybees", "Bumblebees", "Carpenterbees", "Other.bees",
+"Wasps", "Diptera", "Lepidoptera", "Other.insects"
+)
+
+insects_labels <- c(
+"Honey bees", "Bumble bees", "Carpenter bees", "Other bees",
+"Wasps", "Flies", "Butterflies and moths", "Other insects"
+)
+
+Flowers_PCA <- Flowers %>%
+group_by(Plants) %>%
+summarise(
+across(all_of(insects), ~ mean(.x, na.rm = TRUE)),
+Origin = first(Origin),
+.groups = "drop"
+)
+
+Flowers_matrix <- as.data.frame(
+Flowers_PCA[, insects]
+)
+
+rownames(Flowers_matrix) <- as.character(Flowers_PCA$Plants)
+
+Flowers_hellinger <- decostand(
+Flowers_matrix,
+method = "hellinger"
+)
+
+PCA_Flowers <- prcomp(
+Flowers_hellinger,
+center = TRUE,
+scale. = FALSE
+)
+
+variance <- summary(PCA_Flowers)$importance[2, 1:2] * 100
+
+plant_scores <- as.data.frame(PCA_Flowers$x[, 1:2])
+
+plant_scores$Plants <- rownames(plant_scores)
+
+plant_scores$Origin <- Flowers_PCA$Origin[
+match(plant_scores$Plants, as.character(Flowers_PCA$Plants))
+]
+
+insect_scores <- as.data.frame(PCA_Flowers$rotation[, 1:2])
+
+insect_scores$Insects <- insects_labels
+
+arrow_scale <- 0.7 *
+max(abs(as.matrix(plant_scores[, c("PC1", "PC2")]))) /
+max(abs(as.matrix(insect_scores[, c("PC1", "PC2")])))
+
+insect_scores$PC1 <- insect_scores$PC1 * arrow_scale
+insect_scores$PC2 <- insect_scores$PC2 * arrow_scale
+
+PCA_plot <- ggplot() +
+  geom_point(
+data = plant_scores,
+aes(x = PC1, y = PC2, colour = Origin),
+size = 3.5
+) +
+
+geom_text_repel(
+data = plant_scores,
+aes(x = PC1, y = PC2, label = Plants, colour = Origin),
+size = 3.2,
+show.legend = FALSE
+) +
+  geom_segment(
+data = insect_scores,
+aes(x = 0, y = 0, xend = PC1, yend = PC2),
+arrow = arrow(length = unit(0.25, "cm")),
+colour = "black",
+linewidth = 0.7
+) +
+
+geom_text_repel(
+data = insect_scores,
+aes(x = PC1, y = PC2, label = Insects),
+colour = "black",
+size = 3.5
+) +
+  labs(
+x = paste0("PC1 (", round(variance[1], 2), "%)"),
+y = paste0("PC2 (", round(variance[2], 2), "%)"),
+title = "PCA: Plant species and insect visitors",
+colour = "Plant origin"
+) +
+
+theme_bw() +
+
+theme(
+plot.title = element_text(hjust = 0.5)
+)
+
+print(PCA_plot)
+
+```
+
 
 # Conclusions
 
