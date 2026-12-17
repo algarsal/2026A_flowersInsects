@@ -74,6 +74,7 @@ library(ggpubr)
 library (glmmTMB)
 library(patchwork)
 library(cowplot)
+library(png)
 library(here)
 library(car)
 library(ggh4x)
@@ -144,246 +145,405 @@ Pollen_Protein$Flower_density
 Pollen_Protein$Origin
 ```
 
-The first analysis used the `Pollen_Flower` dataset. The mean floral density and standard error (SE) were calculated for native and non-native plants. A negative binomial GLMM was fitted, including plant origin, irrigation treatment and their interaction as fixed effects, and site, plot nested within site, and year as random effects.
+```{r, results='hide'}
+#Prepare datasets
 
-```{r , results='hide'}
-#For Pollen_Flower group of data:
-
-#First, we make the data base with what we want to work: 
-x <- Pollen_Flower$Flower_density 
-for (i in 1:2) Origin <- c(x,Pollen_Flower$Flower_density)
-x2 <- character()
-for (i in Pollen_Flower$Origin) x2 <- c(x2,i)
-
-d02 <- data.frame (Origin = x2,Flower.density = x)
-d02$Origin <- as.factor(d02$Origin)
-
-d03 <- d02 |> 
-  group_by(Origin) |> 
-  summarise(Flower.density = mean(Flower.density), 
-            SE = sd(Flower.density))
-
-for (i in 1:2) {
-  ss <- Pollen_Flower$Flower_density[Pollen_Flower$Origin == d03$Origin[i]]
-  d03$Flower.density[i] <- mean(ss)
-  d03$SE[i] <- sd(ss)/sqrt(length(ss))
-}
-#We need to do the stadistics and check th p-value, we will need that information for the graph!
-(m1 <- glmmTMB(Flower_density ~ Origin + Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
-               family=nbinom2, data=Pollen_Flower))
-summary(m1) #This one is the important and from where we will get the p-values
-predict(m1)
-```
-
-
-```{r Flower_density_Origin_d03, results='hide'}
-#Let's make the graph for Pollen_Flower:
-ad03 <- ggplot(d03, aes(x = Origin, y = Flower.density, fill = Origin)) +
-  geom_col(width = 0.5) +
-  geom_errorbar( aes(x=Origin, ymin=Flower.density-SE, 
-                     ymax=Flower.density+SE), width = 0.1) +
-  annotate("text",
-           x=1.5,y=800,label = "***", #Change this according to previous results
-           
-           size = 5
-  ) +
-  ylab("Flower density per plot") +
-  xlab("Origin of plants") +
-  scale_fill_manual(
-    values = c("#5F3C98", "#E5AC21")
-    ) +
-  theme_bw() +
-  theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
-
-# Import original article figure
-original_fig <- rasterGrob(
-  png::readPNG("Original_Figures/Fig2.A.png"),
-  interpolate = TRUE
+datasets <- list(
+  Pollen_Flower = Pollen_Flower,
+  Pollen_Plot = Pollen_Plot,
+  Pollen_Protein = Pollen_Protein
 )
 
-# Add captions to each figure
-ad03_labeled <- ad03 +
-  labs(caption = "Reproduced graph using R and data set Poller_Flower")
+# Use the same Origin categories in all datasets
+origin_levels <- unique(unlist(
+  lapply(datasets, function(x) {
+    as.character(na.omit(x$Origin))
+  })
+))
 
-original_labeled <- patchwork::wrap_elements(original_fig) +
-  labs(caption = "Original graph from the article")
 
-# Combine both figures
-combined <- ad03_labeled +
-  original_labeled +
-  patchwork::plot_layout(
-    ncol = 2,
-    widths = c(0.5, 1)
+# Prepare factors consistently
+datasets <- lapply(datasets, function(data) {
+
+  data$Origin <- factor(
+    data$Origin,
+    levels = origin_levels
   )
-combined <- combined &
-  theme(
-    plot.caption = element_text(
-      size = 10,
-      hjust = 0.5,
-          )
-  )
-combined
 
-#print(ad03)
+  if ("Irrigation" %in% names(data)) {
+    data$Irrigation <- factor(data$Irrigation)
+  }
 
-# ggsave(
-#   filename = "Figures/Flower_density_Origin_d03.png",
-#   plot = ad03,
-#   width = 8,
-#   height = 6,
-#   units = "in",
-#   dpi = 150
-# )
+  for (v in c("Site", "Plot", "Year")) {
+    if (v %in% names(data)) {
+      data[[v]] <- factor(data[[v]])
+    }
+  }
+
+  data
+})
 ```
-The results showed a significant effect of plant origin on floral density per plot (p = 1.31 × 10⁻⁶), indicating strong evidence that native and non-native plants differed in the number of floral units produced. The graph displays the mean floral density for each origin group, with error bars representing ± SE.
 
+For each dataset, mean floral density and standard error (SE) were calculated for native and non-native plants. Negative binomial generalized linear mixed models (GLMMs) were fitted to assess the effects of plant origin, irrigation and their interaction. Site, plot nested within site, and year were included as random effects when available. Type II tests were used to evaluate the statistical significance of the effects.
 
 | **Distribution / model type** | **Fixed effects**                     | **Random effects**          |
 |-------------------------------|---------------------------------------|------------------------------|
 | Negative binomial GLMM        | Origin, Irrigation, Origin × Irrigation | (1 \| Site/Plot) + (1 \| Year) |
 
-A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, Origin × Irrigation and random effects (1 | Site/Plot) + (1 | Year). 
+```{r, results='hide'}
+#Statistics 
+
+descriptive_stats <- bind_rows(
+  lapply(names(datasets), function(dataset_name) {
+
+    datasets[[dataset_name]] %>%
+      filter(
+        !is.na(Flower_density),
+        !is.na(Origin)
+      ) %>%
+      group_by(Origin) %>%
+      summarise(
+        n = n(),
+        Mean = mean(Flower_density),
+        SD = sd(Flower_density),
+        SE = SD / sqrt(n),
+        .groups = "drop"
+      ) %>%
+      mutate(Dataset = dataset_name)
+
+  })
+)
+
+# Check that both Origin groups are represented
+group_check <- descriptive_stats %>%
+  count(Dataset)
 
 
-Once it is compared with the graph from the original article, it is possible to notice several differences: 
+# Numeric positions for plotting (without converting Origin)
+descriptive_stats <- descriptive_stats %>%
+  mutate(
+    Origin_num = match(as.character(Origin), origin_levels)
+  )
 
-![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ± SE are shown for each variable, with **** indicating very strong evidence of an effect (p < 0.001).](Original_Figures/Fig2.A.png){#fig-plant-origin width="70%" fig-align="center"}
 
+# Fit negative binomial GLMMs
 
-The second analysis used the `Pollen_Plot` dataset, following the same procedure to calculate the mean floral density and SE for each plant-origin group. The same negative binomial GLMM structure was applied, with origin, irrigation and their interaction as fixed effects, and site, plot nested within site, and year as random effects.
+fit_model <- function(data) {
 
-```{r , results='hide'}
-#For Pollen_Plot group of data:
+  # Fixed effects
+  fixed_effects <- if ("Irrigation" %in% names(data)) {
+    "Origin * Irrigation"
+  } else {
+    "Origin"
+  }
 
-#First, we make the data base with what we want to work: 
-x <- Pollen_Plot$Flower_density 
-for (i in 1:2) Origin <- c(x,Pollen_Plot$Flower_density)
-x2 <- character()
-for (i in Pollen_Plot$Origin) x2 <- c(x2,i)
+  # Random effects
+  random_effects <- character()
 
-d12 <- data.frame (Origin = x2,Flower.density = x)
-d12$Origin <- as.factor(d12$Origin)
+  if (all(c("Site", "Plot") %in% names(data))) {
 
-d13 <- d12 |> 
-  group_by(Origin) |> 
-  summarise(Flower.density = mean(Flower.density), 
-            SE = sd(Flower.density))
+    random_effects <- c(
+      random_effects,
+      "(1 | Site/Plot)"
+    )
 
-for (i in 1:2) {
-  ss <- Pollen_Plot$Flower_density[Pollen_Plot$Origin == d13$Origin[i]]
-  d13$Flower.density[i] <- mean(ss)
-  d13$SE[i] <- sd(ss)/sqrt(length(ss))
+  } else {
+
+    if ("Site" %in% names(data)) {
+      random_effects <- c(
+        random_effects,
+        "(1 | Site)"
+      )
+    }
+
+    if ("Plot" %in% names(data)) {
+      random_effects <- c(
+        random_effects,
+        "(1 | Plot)"
+      )
+    }
+  }
+
+  if ("Year" %in% names(data)) {
+    random_effects <- c(
+      random_effects,
+      "(1 | Year)"
+    )
+  }
+
+  # Build model formula
+  all_terms <- c(fixed_effects, random_effects)
+
+  model_formula <- as.formula(
+    paste(
+      "Flower_density ~",
+      paste(all_terms, collapse = " + ")
+    )
+  )
+
+  # Fit model
+  glmmTMB(
+    formula = model_formula,
+    family = nbinom2,
+    data = data
+  )
 }
-#We need to do the stadistics and check th p-value, we will need that information for the graph!
-(m2 <- glmmTMB(Flower_density ~ Origin + Origin * Irrigation + (1 | Site/Plot) + (1 | Year),
-               family=nbinom2, data=Pollen_Plot))
-summary(m2) #This one is the important and from where we will get the p-values
-predict(m2)
-```
+
+models <- lapply(datasets, fit_model)
 
 
-```{r Flower_density_Origin_d13, results='hide'}
-#Let's make the graph:
-ad13 <- ggplot(d13, aes(x = Origin, y = Flower.density, fill = Origin)) +
-  geom_col(width = 0.5) +
-  geom_errorbar( aes(x=Origin, ymin=Flower.density-SE, 
-                     ymax=Flower.density+SE), width = 0.1) +
-  annotate("text",
-           x=1.5,y=600,label = "***", #Change this according to previous results
-           
-           size = 6
-  ) +
-  ylab("Flower density per plot") +
-  xlab("Origin of plants") +
-  ggtitle("Pollen_Plot")+
-  scale_fill_viridis_d(option = "E") +
-  theme_bw() +
-  theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
+#Extract statistical results
 
-print(ad13)
+get_pvalue <- function(model, term) {
 
-```
+  test_results <- as.data.frame(
+    car::Anova(model, type = 2)
+  )
 
-The analysis also showed a significant effect of plant origin on floral density (p = 3.3 × 10⁻⁵), providing strong evidence of a difference between native and non-native plants. However, the resulting graph still differed from the original figure.
+  if (
+    term %in% rownames(test_results) &&
+    "Pr(>Chisq)" %in% names(test_results)
+  ) {
+    return(test_results[term, "Pr(>Chisq)"])
+  }
 
-A GLMM: Negative binomial was conducted, fixed effects were Origin, Irrigation, Origin × Irrigation and random effects (1 | Site/Plot) + (1 | Year). The p-value was seen as *** indicating strong evidence of an effect (p= 3.3e-05).
-
-
-Finally, we examined the `Pollen_Protein` dataset. The mean floral density and SE were calculated for each origin group, and a negative binomial GLMM was fitted with plant origin, irrigation and their interaction as fixed effects.
-
-```{r , results='hide'}
-#For Pollen_Protein group of data:
-
-#First, we make the data base with what we want to work: 
-x <- Pollen_Protein$Flower_density 
-for (i in 1:2) Origin <- c(x,Pollen_Protein$Flower_density)
-x2 <- character()
-for (i in Pollen_Protein$Origin) x2 <- c(x2,i)
-
-d22 <- data.frame (Origin = x2,Flower.density = x)
-d22$Origin <- as.factor(d22$Origin)
-
-d23 <- d22 |> 
-  group_by(Origin) |> 
-  summarise(Flower.density = mean(Flower.density), 
-            SE = sd(Flower.density))
-
-for (i in 1:2) {
-  ss <- Pollen_Protein$Flower_density[Pollen_Protein$Origin == d23$Origin[i]]
-  d23$Flower.density[i] <- mean(ss)
-  d23$SE[i] <- sd(ss)/sqrt(length(ss))
+  return(NA_real_)
 }
 
-#We need to do the stadistics and check th p-value, we will need that information for the graph!
-(m3 <- glmmTMB(Flower_density ~ Origin + Origin * Irrigation, #here object Year and Site was not founded
-               family=nbinom2, data=Pollen_Protein))
-summary(m3) #This one is the important and from where we will get the p-values
-predict(m3)
+model_results <- bind_rows(
+  lapply(names(models), function(dataset_name) {
+
+    model <- models[[dataset_name]]
+
+    data.frame(
+      Dataset = dataset_name,
+      P_Origin = get_pvalue(model, "Origin"),
+      P_Interaction = get_pvalue(
+        model,
+        "Origin:Irrigation"
+      )
+    )
+
+  })
+)
+
+
+# Create compact comparison table 
+
+comparison_table <- descriptive_stats %>%
+
+  mutate(
+    Mean_SE = sprintf("%.1f ± %.1f", Mean, SE)
+  ) %>%
+
+  select(Dataset, Origin, Mean_SE) %>%
+
+  pivot_wider(
+    names_from = Origin,
+    values_from = Mean_SE
+  ) %>%
+
+  left_join(
+    model_results %>%
+      mutate(
+        Significance = case_when(
+          is.na(P_Origin) ~ "NA",
+          P_Origin < 0.001 ~ "***",
+          P_Origin < 0.01 ~ "**",
+          P_Origin < 0.05 ~ "*",
+          TRUE ~ "ns"
+        ),
+        P_value = format.pval(
+          P_Origin,
+          digits = 3,
+          eps = 0.001
+        )
+      ) %>%
+      select(Dataset, P_value, Significance),
+    by = "Dataset"
+  )
+
+# Display table
+comparison_table
+
+
+# Prepare significance annotations 
+
+star_data <- model_results %>%
+
+  mutate(
+    Significance = case_when(
+      is.na(P_Origin) ~ "NA",
+      P_Origin < 0.001 ~ "***",
+      P_Origin < 0.01 ~ "**",
+      P_Origin < 0.05 ~ "*",
+      TRUE ~ "ns"
+    )
+  ) %>%
+
+  left_join(
+    descriptive_stats %>%
+      group_by(Dataset) %>%
+      summarise(
+        max_value = max(Mean + SE, na.rm = TRUE),
+        .groups = "drop"
+      ),
+    by = "Dataset"
+  ) %>%
+
+  mutate(
+    base = pmax(max_value, 1),
+    y_bracket = max_value + base * 0.08,
+    y_star = max_value + base * 0.16
+  )
 ```
 
-```{r Flower_density_Origin_d23, results='hide'}
-#Let's make the graph:
-ad23 <- ggplot(d23, aes(x = Origin, y = Flower.density, fill = Origin)) +
+This table summarizes the descriptive and statistical results for the three datasets, while the next figure compares their graphical representations with the original article figure. Differences in mean floral density, variability and statistical significance were observed, allowing us to assess which dataset most closely reproduced the original findings.
+
+```{r Flower_density_ff, results='hide'}
+# Create the three graphs together 
+
+origin_colors <- setNames(
+  c("#5F3C98", "#E5AC21"),
+  origin_levels
+)
+
+p_reproduced <- ggplot(
+  descriptive_stats,
+  aes(
+    x = Origin_num,
+    y = Mean,
+    fill = Origin
+  )
+) +
+
   geom_col(width = 0.5) +
-  geom_errorbar( aes(x=Origin, ymin=Flower.density-SE, 
-                     ymax=Flower.density+SE), width = 0.1) +
-  annotate("text",
-           x=1.5,y=600,label = "*", #Change this according to previous results
-           
-           size = 6
+
+  geom_errorbar(
+    aes(
+      ymin = Mean - SE,
+      ymax = Mean + SE
+    ),
+    width = 0.1
   ) +
-  ylab("Flower density per plot") +
-  xlab("Origin of plants") +
-  ggtitle("Pollen_Protein")+
-  scale_fill_viridis_d(option = "E") +
+
+  # Significance bracket
+  geom_segment(
+    data = star_data,
+    aes(
+      x = 1,
+      xend = 2,
+      y = y_bracket,
+      yend = y_bracket
+    ),
+    inherit.aes = FALSE
+  ) +
+
+  geom_segment(
+    data = star_data,
+    aes(
+      x = 1,
+      xend = 1,
+      y = y_bracket - base * 0.025,
+      yend = y_bracket
+    ),
+    inherit.aes = FALSE
+  ) +
+
+  geom_segment(
+    data = star_data,
+    aes(
+      x = 2,
+      xend = 2,
+      y = y_bracket - base * 0.025,
+      yend = y_bracket
+    ),
+    inherit.aes = FALSE
+  ) +
+
+  # Significance stars
+  geom_text(
+    data = star_data,
+    aes(
+      x = 1.5,
+      y = y_star,
+      label = Significance
+    ),
+    inherit.aes = FALSE,
+    size = 5
+  ) +
+
+  facet_wrap(
+    ~Dataset,
+    nrow = 1
+  ) +
+
+  scale_x_continuous(
+    breaks = 1:2,
+    labels = origin_levels
+  ) +
+
+  scale_fill_manual(
+    values = origin_colors
+  ) +
+
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.05))
+  ) +
+
+  labs(
+    title = "Reproduced figures",
+    x = "Origin of plants",
+    y = "Flower density per plot"
+  ) +
+
   theme_bw() +
-  theme(legend.position = "none", plot.margin = margin(5, 5, 5, 5))
 
-print(ad23)
+  theme(
+    legend.position = "none",
+    strip.text = element_text(face = "bold"),
+    plot.title = element_text(hjust = 0.5),
+    plot.margin = margin(5, 5, 5, 5)
+  )
+
+
+# Import original article figure 
+
+if (!file.exists("Original_Figures/Fig2.A.png")) {
+  stop("Original figure not found. Check the image path.")
+}
+
+original_fig <- rasterGrob(
+  png::readPNG("Original_Figures/Fig2.A.png"),
+  interpolate = TRUE
+)
+
+original_plot <- patchwork::wrap_elements(
+  full = original_fig
+) +
+
+  labs(
+    title = "Original figure"
+  ) +
+
+  theme(
+    plot.title = element_text(hjust = 0.5)
+  )
+
+
+# Combine all graphs into one figure 
+
+final_figure <- p_reproduced | original_plot
+
+final_figure <- final_figure +
+  plot_layout(
+    widths = c(3, 1)
+  )
+
+# Display final figure
+final_figure
+
 ```
-
-This is the graph from the data set of `Pollen_Protein`. It showcases the previously commented effect on  floral density per plot. 
-
-In this case, the model did not include the random effects used in the previous analyses, since the corresponding grouping variables were not available in this data source. The results showed a significant effect of plant origin (p = 0.0262), indicating evidence of a difference between native and non-native plants. However, the evidence was weaker than in the other two analyses.
-
-Now, if we are able to compare them with the graph from the article: 
-
-```{r Flower_Plot&Pollen_Plot}
-layout <- ad03 + ad13
-
-#fig2a <- ("Original_Figures\Fig2.A.png")
-
-layout_final <- (ad03 + ad13)
-
-layout_final
-
-#Another idea is to export these graphs as an image, and then add them together just like the ones in the article
-
-
-```
- 
-
-![Effect of plant origin on (A) floral density per plot (number of individual floral units per plot). Means ±  SE are shown for each variable, with **** indicating very strong evidence of an effect ( p<0.001).](Original_Figures\Fig2.A.png){#fig: width="70%"}
 
 **Overall comparison and dataset selection**
 
