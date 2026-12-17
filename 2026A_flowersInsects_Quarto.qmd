@@ -338,7 +338,7 @@ In this case, the model did not include the random effects used in the previous 
 
 Now, if we are able to compare them with the graph from the article: 
 
-```{r}
+```{r Flower_Plot&Pollen_Plot}
 layout <- ad03 + ad13
 
 #fig2a <- ("Original_Figures\Fig2.A.png")
@@ -1036,14 +1036,6 @@ Flowers$Group_Shannon <- apply(
   1,
   shannon_index
 )
-```
-
-
-```{r}
-# Look at the calculated variables
-summary(Flowers$Total_visits)
-summary(Flowers$Group_richness)
-summary(Flowers$Group_Shannon)
 ```
 
 Next, we calculated the mean and standard error (SE) for native and non-native plants. These values are used to draw the bars in the figure.
